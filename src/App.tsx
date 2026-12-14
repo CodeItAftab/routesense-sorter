@@ -3,7 +3,6 @@ import {
   Activity,
   AlertTriangle,
   BarChart3,
-  Bell,
   Box,
   Brain,
   Cpu,
@@ -307,61 +306,45 @@ export function App() {
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-800/80 text-[11px] text-slate-500">
-          Station: <span className="text-slate-300 font-semibold">{stationId}</span>
+        <div className="p-4 border-t border-slate-800/80 space-y-3 text-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-slate-400">Station {stationId}</span>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                wsConnected ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
+              }`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${wsConnected ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+              {wsConnected ? 'Live' : 'Sync'}
+            </span>
+          </div>
+          <div className="flex items-center justify-between pt-2 border-t border-slate-800/80">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="h-7 w-7 rounded-full bg-slate-800 text-white flex items-center justify-center text-xs font-semibold uppercase shrink-0">
+                {session.username[0]}
+              </div>
+              <div className="leading-tight truncate">
+                <div className="text-xs font-semibold text-white truncate">{session.username}</div>
+                <div className="text-[10px] text-slate-400 capitalize">{session.role}</div>
+              </div>
+            </div>
+            <button
+              onClick={() => {
+                clearSession();
+                setSession(null);
+              }}
+              className="p-1.5 text-slate-400 hover:text-white"
+              title="Sign out"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </aside>
 
-      {/* Main Content */}
+      {/* Main Content (Full-Height, No Redundant Top Navbar) */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 bg-white border-b border-slate-200 px-6 flex items-center justify-between sticky top-0 z-30">
-          <div className="flex items-center gap-3">
-            <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
-              Station {stationId}
-            </span>
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-                wsConnected ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
-              }`}
-            >
-              <span className={`h-1.5 w-1.5 rounded-full ${wsConnected ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-              {wsConnected ? 'Live Stream' : 'Syncing'}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <button onClick={() => setTab('alerts')} className="relative p-1.5 text-slate-500 hover:text-slate-800">
-              <Bell className="h-4 w-4" />
-              {openAlertsCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-rose-500 text-white text-[10px] flex items-center justify-center font-bold">
-                  {openAlertsCount}
-                </span>
-              )}
-            </button>
-
-            <div className="flex items-center gap-2.5 pl-3 border-l border-slate-200">
-              <div className="h-7 w-7 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs font-semibold uppercase">
-                {session.username[0]}
-              </div>
-              <div className="leading-tight hidden sm:block">
-                <div className="text-xs font-semibold text-slate-800">{session.username}</div>
-                <div className="text-[11px] text-slate-500 capitalize">{session.role}</div>
-              </div>
-              <button
-                onClick={() => {
-                  clearSession();
-                  setSession(null);
-                }}
-                className="p-1.5 text-slate-400 hover:text-slate-700"
-                title="Sign out"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </header>
-
-        <main className="p-6 max-w-7xl w-full mx-auto">
+        <main className="p-4 sm:p-5 max-w-7xl w-full mx-auto">
           {error && (
             <div className="mb-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700">
               <AlertTriangle className="h-4 w-4 shrink-0" />
