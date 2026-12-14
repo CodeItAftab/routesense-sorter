@@ -117,7 +117,13 @@ export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOp
       )}
 
       {/* TOP ROW: Full-Width Large Conveyor Twin + Live Camera Capture Below */}
-      <ConveyorTwin station={station} bins={orderedBins} latestParcel={latest} meanDecisionMs={kpis.mean_decision_ms} />
+      <ConveyorTwin
+        station={station}
+        bins={orderedBins}
+        latestParcel={latest}
+        recentParcels={recent_parcels}
+        meanDecisionMs={kpis.mean_decision_ms}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         <div className="lg:col-span-5 rounded-2xl bg-white border border-slate-200 p-4 flex flex-col justify-between">
