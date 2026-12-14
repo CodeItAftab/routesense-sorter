@@ -272,6 +272,7 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
 
           {/* Dynamic Zone Chutes & Pneumatic Diverter Arms */}
           {crateNodes.map((n) => {
+            const isM = n.code === 'M';
             const isTarget = beltParcels.some((p) => p.step >= 4 && p.decided_bin === n.code);
             const full = n.count >= n.capacity;
             const nearFull = n.count >= Math.floor(n.capacity * 0.8);
@@ -291,12 +292,14 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
                 {/* Chute Slide */}
                 <path d={`M ${n.x - 14} 162 L ${n.x - 22} 182 L ${n.x + 22} 182 L ${n.x + 14} 162 Z`} fill={isTarget ? 'rgba(56,189,248,0.2)' : '#1e293b'} stroke={isTarget ? n.color : '#334155'} strokeWidth="1.5" />
                 {/* 3D-Shaded Crate Box */}
-                <rect x={n.x - 52} y="182" width="104" height="72" rx="10" fill={isTarget ? '#1e293b' : 'url(#crateGrad)'} stroke={crateStroke} strokeWidth={isTarget || full ? 2.5 : 1.5} />
-                <rect x={n.x - 44} y={248 - Math.round(fillPct * 12)} width="88" height={Math.max(4, Math.round(fillPct * 12))} rx="3" fill={full ? '#ef4444' : nearFull ? '#f59e0b' : n.color} opacity="0.8" />
+                <rect x={n.x - 52} y="182" width="104" height="72" rx="10" fill={isTarget ? '#1e293b' : 'url(#crateGrad)'} stroke={isM ? (isTarget ? n.color : '#334155') : crateStroke} strokeWidth={isTarget || (!isM && full) ? 2.5 : 1.5} />
+                {!isM && (
+                  <rect x={n.x - 44} y={248 - Math.round(fillPct * 12)} width="88" height={Math.max(4, Math.round(fillPct * 12))} rx="3" fill={full ? '#ef4444' : nearFull ? '#f59e0b' : n.color} opacity="0.8" />
+                )}
                 <text x={n.x} y="202" textAnchor="middle" fill="#f8fafc" fontSize="13" fontWeight="700">{n.label}</text>
                 <text x={n.x} y="218" textAnchor="middle" fill="#94a3b8" fontSize="10">{n.sub}</text>
-                <text x={n.x} y="235" textAnchor="middle" fill={full ? '#fca5a5' : n.color} fontSize="12" fontWeight="700">
-                  {n.count}/{n.capacity}
+                <text x={n.x} y="235" textAnchor="middle" fill={!isM && full ? '#fca5a5' : n.color} fontSize="12" fontWeight="700">
+                  {isM ? `${n.count} handled` : `${n.count}/${n.capacity}`}
                 </text>
               </g>
             );

@@ -97,25 +97,6 @@ export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOp
         )}
       </div>
 
-      {/* Live Active Alerts Strip on Overview */}
-      {open_alerts.filter((a) => a.code !== 'BIN_FULL').length > 0 && (
-        <div
-          onClick={onOpenAlerts}
-          className="cursor-pointer rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 flex flex-wrap items-center justify-between gap-2 hover:bg-amber-100/70 transition"
-        >
-          <div className="flex items-center gap-2.5">
-            <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
-            <div className="text-xs text-amber-950">
-              <span className="font-semibold">
-                {open_alerts.length} Active Alert{open_alerts.length > 1 ? 's' : ''} — {open_alerts[0].code} ({open_alerts[0].part}):
-              </span>{' '}
-              <span className="text-amber-800">{open_alerts[0].message}</span>
-            </div>
-          </div>
-          <span className="rounded-lg bg-amber-600 text-white px-2.5 py-1 text-[11px] font-semibold">View Alerts →</span>
-        </div>
-      )}
-
       {/* TOP ROW: Full-Width Crystal-Clear Conveyor Twin */}
       <ConveyorTwin
         station={station}
@@ -212,18 +193,34 @@ export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOp
             </div>
             <div className="text-[11px] text-slate-400 mt-1">Avg {kpis.mean_decision_ms} ms</div>
           </div>
-          <div className="rounded-2xl bg-white border border-slate-200 p-4 flex flex-col justify-between">
-            <div className="text-xs font-medium text-slate-500">Dual Vision (QR + RapidOCR)</div>
-            <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden flex my-2">
-              <div className="bg-emerald-500" style={{ width: `${qrPct}%` }} title={`QR ${kpis.qr_count}`} />
-              <div className="bg-sky-500" style={{ width: `${ocrPct}%` }} title={`RapidOCR ${kpis.ocr_count}`} />
-              <div className="bg-rose-400" style={{ width: `${excPct}%` }} title={`Failed ${excPct}%`} />
+          <button
+            onClick={onOpenAlerts}
+            className={`text-left rounded-2xl border p-4 flex flex-col justify-between transition ${
+              open_alerts.length > 0
+                ? open_alerts[0].severity === 'critical'
+                  ? 'bg-rose-50 border-rose-200 hover:bg-rose-100/70'
+                  : 'bg-amber-50 border-amber-200 hover:bg-amber-100/70'
+                : 'bg-emerald-50/60 border-emerald-200 hover:bg-emerald-50'
+            }`}
+          >
+            <div className="flex items-center justify-between text-xs font-medium">
+              <span className={open_alerts.length > 0 ? 'text-amber-900' : 'text-emerald-800'}>Current Warning</span>
+              <AlertTriangle className={`h-3.5 w-3.5 ${open_alerts.length > 0 ? 'text-amber-600' : 'text-emerald-600'}`} />
             </div>
-            <div className="flex justify-between text-[11px] text-slate-600 font-mono-num">
-              <span>QR: {kpis.qr_count}</span>
-              <span>OCR: {kpis.ocr_count}</span>
-            </div>
-          </div>
+            {open_alerts.length > 0 ? (
+              <div className="mt-1">
+                <div className="text-xs font-bold text-slate-900 truncate">
+                  {open_alerts[0].code} ({open_alerts[0].part})
+                </div>
+                <div className="text-[11px] text-slate-600 line-clamp-2 mt-0.5">{open_alerts[0].message}</div>
+              </div>
+            ) : (
+              <div className="mt-1">
+                <div className="text-sm font-bold text-emerald-800">All Clear</div>
+                <div className="text-[11px] text-emerald-700">No active warnings</div>
+              </div>
+            )}
+          </button>
         </div>
       </div>
 
@@ -231,10 +228,11 @@ export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOp
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         {orderedBins.map((b) => {
           const meta = CRATE_META[b.bin] || { title: `Crate ${b.bin}`, subtitle: '', accent: 'bg-slate-600' };
+          const isManual = b.bin === 'M';
           const cap = b.capacity || 25;
-          const pct = Math.min(100, Math.round((b.count / cap) * 100));
-          const nearFull = pct >= 80 && pct < 100;
-          const isFull = pct >= 100;
+          const pct = isManual ? 0 : Math.min(100, Math.round((b.count / cap) * 100));
+          const nearFull = !isManual && pct >= 80 && pct < 100;
+          const isFull = !isManual && pct >= 100;
 
           return (
             <div
@@ -249,19 +247,25 @@ export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOp
                   <div className="text-[11px] text-slate-400">{meta.subtitle}</div>
                 </div>
                 <span className="font-mono-num text-xs font-semibold text-slate-700">
-                  {b.count}/{cap}
+                  {isManual ? `${b.count} handled` : `${b.count}/${cap}`}
                 </span>
               </div>
 
-              <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden mb-3">
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${isFull ? 'bg-rose-500' : nearFull ? 'bg-amber-500' : meta.accent}`}
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
+              {!isManual ? (
+                <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden mb-3">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${isFull ? 'bg-rose-500' : nearFull ? 'bg-amber-500' : meta.accent}`}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              ) : (
+                <div className="h-2.5 w-full rounded-full bg-violet-50 border border-violet-100 mb-3" />
+              )}
 
               <div className="flex items-center justify-between gap-2">
-                {isFull ? (
+                {isManual ? (
+                  <span className="text-[11px] text-violet-700 font-medium">Open Lane (No limit)</span>
+                ) : isFull ? (
                   <span className="text-[11px] font-semibold text-rose-600">FULL — Swap Crate</span>
                 ) : nearFull ? (
                   <span className="text-[11px] font-semibold text-amber-600">Almost Full ({pct}%)</span>
