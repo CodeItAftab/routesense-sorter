@@ -34,7 +34,7 @@ export function LoginView({ onLogin }: Props) {
             <Box className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-lg font-semibold tracking-tight">RouteSense v2</h1>
+            <h1 className="text-lg font-semibold tracking-tight">RouteSense v3</h1>
             <p className="text-xs text-slate-400">Automated Parcel Vision & Sortation Control</p>
           </div>
         </div>

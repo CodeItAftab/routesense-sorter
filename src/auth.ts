@@ -1,9 +1,9 @@
 import { AuthenticationDetails, CognitoUser, CognitoUserPool } from 'amazon-cognito-identity-js';
 import type { AuthSession, UserRole } from './types';
 
-const POOL_ID = import.meta.env.VITE_USER_POOL_ID || '';
-const CLIENT_ID = import.meta.env.VITE_USER_POOL_CLIENT_ID || '';
-const STORAGE_KEY = 'routesense_v2_session';
+const POOL_ID = import.meta.env.VITE_USER_POOL_ID || import.meta.env.VITE_COGNITO_USER_POOL_ID || '';
+const CLIENT_ID = import.meta.env.VITE_USER_POOL_CLIENT_ID || import.meta.env.VITE_COGNITO_CLIENT_ID || '';
+const STORAGE_KEY = 'routesense_v3_session';
 
 function parseJwtPayload(token: string): Record<string, unknown> {
   try {
