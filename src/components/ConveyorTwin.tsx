@@ -39,9 +39,9 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
   const crateNodes = useMemo(() => {
     const autoBins = bins.filter((b) => b.bin !== 'M' && b.bin !== 'X').map((b) => b.bin);
     const ordered = [...(autoBins.length ? autoBins : ['A', 'B', 'C', 'D']), 'M', 'X'];
-    const startX = 270;
-    const endX = 795;
-    const stepX = ordered.length > 1 ? (endX - startX) / (ordered.length - 1) : 105;
+    const startX = 310;
+    const endX = 1015;
+    const stepX = ordered.length > 1 ? (endX - startX) / (ordered.length - 1) : 140;
     return ordered.map((code, idx) => {
       const bObj = bins.find((b) => b.bin === code);
       const isM = code === 'M';
@@ -214,28 +214,28 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
         })}
       </div>
 
-      {/* Spacious Readable Full-Width SVG Stage */}
-      <div className="w-full overflow-x-auto rounded-xl bg-slate-900/60 border border-slate-800/80 p-2.5">
-        <svg viewBox="0 0 860 275" className="w-full min-w-[620px] h-60 sm:h-64">
+      {/* Spacious Full-Width SVG Stage */}
+      <div className="w-full overflow-x-auto rounded-xl bg-slate-900/60 border border-slate-800/80 p-2">
+        <svg viewBox="0 0 1100 265" className="w-full min-w-[760px] h-56 sm:h-60">
           {/* Overhead Camera Gantry */}
-          <rect x="122" y="10" width="88" height="40" rx="9" fill={leadStep === 2 || leadStep === 3 ? '#78350f' : '#1e293b'} stroke={leadStep === 2 || leadStep === 3 ? '#fbbf24' : '#475569'} strokeWidth="2" />
-          <text x="166" y="28" textAnchor="middle" fill="#fbbf24" fontSize="11.5" fontWeight="700">CAMERA</text>
-          <text x="166" y="42" textAnchor="middle" fill="#cbd5e1" fontSize="9.5">QR + OCR</text>
+          <rect x="130" y="10" width="94" height="40" rx="9" fill={leadStep === 2 || leadStep === 3 ? '#78350f' : '#1e293b'} stroke={leadStep === 2 || leadStep === 3 ? '#fbbf24' : '#475569'} strokeWidth="2" />
+          <text x="177" y="28" textAnchor="middle" fill="#fbbf24" fontSize="12" fontWeight="700">CAMERA</text>
+          <text x="177" y="42" textAnchor="middle" fill="#cbd5e1" fontSize="10">QR + OCR</text>
           {(leadStep === 2 || leadStep === 3) && (
-            <polygon points="148,50 184,50 206,118 126,118" fill="rgba(251, 191, 36, 0.16)" stroke="rgba(251,191,36,0.45)" strokeDasharray="4 4" />
+            <polygon points="158,50 196,50 220,118 134,118" fill="rgba(251, 191, 36, 0.16)" stroke="rgba(251,191,36,0.45)" strokeDasharray="4 4" />
           )}
 
           {/* IR1 Entry Sensor */}
-          <rect x="26" y="66" width="68" height="28" rx="7" fill={leadStep === 1 ? '#064e3b' : '#0f172a'} stroke="#10b981" strokeWidth="1.8" />
-          <text x="60" y="84" textAnchor="middle" fill="#34d399" fontSize="11.5" fontWeight="700">IR1 Entry</text>
-          <line x1="60" y1="94" x2="60" y2="118" stroke="#10b981" strokeDasharray="3 3" />
+          <rect x="24" y="66" width="76" height="28" rx="7" fill={leadStep === 1 ? '#064e3b' : '#0f172a'} stroke="#10b981" strokeWidth="1.8" />
+          <text x="62" y="84" textAnchor="middle" fill="#34d399" fontSize="12" fontWeight="700">IR1 Entry</text>
+          <line x1="62" y1="94" x2="62" y2="118" stroke="#10b981" strokeDasharray="3 3" />
 
-          {/* Main Conveyor Belt Track */}
-          <rect x="20" y="118" width="820" height="40" rx="20" fill="#0f172a" stroke="#334155" strokeWidth="2.5" />
+          {/* Main Conveyor Belt Track (Full Width) */}
+          <rect x="18" y="118" width="1064" height="40" rx="20" fill="#0f172a" stroke="#334155" strokeWidth="2.5" />
           <line
-            x1="40"
+            x1="38"
             y1="138"
-            x2="820"
+            x2="1062"
             y2="138"
             stroke="#38bdf8"
             strokeWidth="3.5"
@@ -244,7 +244,7 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
             style={{ '--belt-dur': beltDuration } as CSSProperties}
           />
 
-          {/* Dynamic Zone Chutes & Diverters */}
+          {/* Dynamic Zone Chutes & Diverters (Wider 104px Crates) */}
           {crateNodes.map((n) => {
             const isTarget = beltParcels.some((p) => p.step >= 4 && p.decided_bin === n.code);
             const full = n.count >= n.capacity;
@@ -253,17 +253,17 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
             const fillPct = Math.min(1, n.count / Math.max(n.capacity, 1));
             return (
               <g key={n.code}>
-                <rect x={n.x - 28} y="68" width="56" height="24" rx="6" fill="#0f172a" stroke={isTarget ? n.color : '#475569'} strokeWidth="1.5" />
-                <text x={n.x} y="84" textAnchor="middle" fill={isTarget ? n.color : '#cbd5e1'} fontSize="10.5" fontWeight="700">
+                <rect x={n.x - 34} y="68" width="68" height="24" rx="6" fill="#0f172a" stroke={isTarget ? n.color : '#475569'} strokeWidth="1.5" />
+                <text x={n.x} y="84" textAnchor="middle" fill={isTarget ? n.color : '#cbd5e1'} fontSize="11" fontWeight="700">
                   {n.code === 'M' || n.code === 'X' ? 'IR5' : `IR_${n.code}`}
                 </text>
                 <line x1={n.x} y1="92" x2={n.x} y2="118" stroke={isTarget ? n.color : '#334155'} strokeWidth={isTarget ? 2.5 : 1.5} strokeDasharray="3 3" />
-                <line x1={n.x} y1="158" x2={n.x} y2="182" stroke={isTarget ? n.color : '#334155'} strokeWidth={isTarget ? 3 : 1.5} />
-                <rect x={n.x - 42} y="182" width="84" height="70" rx="9" fill={isTarget ? '#1e293b' : '#0f172a'} stroke={crateStroke} strokeWidth={isTarget || full ? 2.5 : 1.5} />
-                <rect x={n.x - 36} y={246 - Math.round(fillPct * 12)} width="72" height={Math.max(4, Math.round(fillPct * 12))} rx="3" fill={full ? '#ef4444' : nearFull ? '#f59e0b' : n.color} opacity="0.75" />
-                <text x={n.x} y="202" textAnchor="middle" fill="#f8fafc" fontSize="12.5" fontWeight="700">{n.label}</text>
-                <text x={n.x} y="217" textAnchor="middle" fill="#94a3b8" fontSize="9.5">{n.sub}</text>
-                <text x={n.x} y="233" textAnchor="middle" fill={full ? '#fca5a5' : n.color} fontSize="11.5" fontWeight="700">
+                <line x1={n.x} y1="158" x2={n.x} y2="180" stroke={isTarget ? n.color : '#334155'} strokeWidth={isTarget ? 3 : 1.5} />
+                <rect x={n.x - 52} y="180" width="104" height="72" rx="10" fill={isTarget ? '#1e293b' : '#0f172a'} stroke={crateStroke} strokeWidth={isTarget || full ? 2.5 : 1.5} />
+                <rect x={n.x - 44} y={246 - Math.round(fillPct * 12)} width="88" height={Math.max(4, Math.round(fillPct * 12))} rx="3" fill={full ? '#ef4444' : nearFull ? '#f59e0b' : n.color} opacity="0.75" />
+                <text x={n.x} y="200" textAnchor="middle" fill="#f8fafc" fontSize="13" fontWeight="700">{n.label}</text>
+                <text x={n.x} y="216" textAnchor="middle" fill="#94a3b8" fontSize="10">{n.sub}</text>
+                <text x={n.x} y="233" textAnchor="middle" fill={full ? '#fca5a5' : n.color} fontSize="12" fontWeight="700">
                   {n.count}/{n.capacity}
                 </text>
               </g>
@@ -274,7 +274,7 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
           {needsHuman && humanTargetNode && (
             <g
               style={{
-                transform: `translate(${Math.min(795, humanTargetNode.x + 42)}px, 184px)`,
+                transform: `translate(${Math.min(1035, humanTargetNode.x + 54)}px, 182px)`,
                 transition: 'transform 650ms ease-out',
               }}
             >
@@ -290,10 +290,10 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
             </g>
           )}
 
-          {/* Render ALL In-Flight Parcels Simultaneously */}
+          {/* Render Active Parcel */}
           {beltParcels.map((p) => {
             const tNode = crateNodes.find((n) => n.code === p.decided_bin);
-            const px = p.step === 1 ? 60 : p.step <= 3 ? 166 : tNode ? tNode.x : 166;
+            const px = p.step === 1 ? 62 : p.step <= 3 ? 177 : tNode ? tNode.x : 177;
             const py = p.step === 5 && tNode ? 176 : 120;
             return (
               <g
