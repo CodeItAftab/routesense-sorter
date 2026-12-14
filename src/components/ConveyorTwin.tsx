@@ -59,84 +59,91 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
   }, [bins]);
 
   // Independent multi-parcel animation queue so incoming parcels NEVER erase in-flight parcels
-  const [beltParcels, setBeltParcels] = useState<BeltParcel[]>([]);
-  const [tickNow, setTickNow] = useState(() => Date.now());
+  const [activeParcel, setActiveParcel] = useState<BeltParcel | null>(null);
   const seenIdsRef = useRef<Set<string>>(new Set());
 
-  // Clear any in-flight animation immediately when the belt/simulator stops
+  // Stop smoothly when station goes offline/stopped (after letting current drop finish)
   useEffect(() => {
     if (!running) {
-      setBeltParcels([]);
+      const t = setTimeout(() => setActiveParcel(null), 2200);
+      return () => clearTimeout(t);
     }
   }, [running]);
 
+  // Spawn ONLY when a genuinely new parcel arrives; update its decided_bin in-place without resetting bornAt
   useEffect(() => {
-    const incoming = recentParcels.length ? recentParcels.slice(0, 4) : latestParcel ? [latestParcel] : [];
+    const incoming = recentParcels.length ? recentParcels : latestParcel ? [latestParcel] : [];
     if (!incoming.length) return;
-    // Seed initial history on first load without animating old parcels
+
     if (seenIdsRef.current.size === 0 && !running) {
       for (const item of incoming) {
         if (item?.event_id) seenIdsRef.current.add(item.event_id);
       }
       return;
     }
-    if (!running) return;
 
-    setBeltParcels((prev) => {
-      const now = Date.now();
-      const map = new Map(prev.map((p) => [p.event_id, p]));
-      for (const item of incoming) {
-        if (!item?.event_id) continue;
-        const ex = map.get(item.event_id);
-        if (!ex && !seenIdsRef.current.has(item.event_id)) {
-          seenIdsRef.current.add(item.event_id);
-          map.set(item.event_id, {
-            event_id: item.event_id,
-            seq: item.seq,
-            pin: item.pin,
-            decided_bin: item.decided_bin,
-            ml_recovered: item.ml_recovered,
-            step: 1,
-            bornAt: now,
-          });
-        } else if (ex) {
-          map.set(item.event_id, {
-            ...ex,
-            pin: item.pin ?? ex.pin,
-            decided_bin: item.decided_bin ?? ex.decided_bin,
-            ml_recovered: item.ml_recovered ?? ex.ml_recovered,
-          });
+    const newest = incoming[0];
+    if (!newest?.event_id) return;
+
+    setActiveParcel((prev) => {
+      // Update existing in-flight parcel when pin / decided_bin arrives from DecideFunction
+      if (prev && prev.event_id === newest.event_id) {
+        return {
+          ...prev,
+          pin: newest.pin ?? prev.pin,
+          decided_bin: newest.decided_bin ?? prev.decided_bin,
+          ml_recovered: newest.ml_recovered ?? prev.ml_recovered,
+        };
+      }
+      // Also check if an older tracked parcel in incoming got updated
+      if (prev) {
+        const match = incoming.find((x) => x.event_id === prev.event_id);
+        if (match && !seenIdsRef.current.has(newest.event_id) === false) {
+          return {
+            ...prev,
+            pin: match.pin ?? prev.pin,
+            decided_bin: match.decided_bin ?? prev.decided_bin,
+            ml_recovered: match.ml_recovered ?? prev.ml_recovered,
+          };
         }
       }
-      return Array.from(map.values())
-        .filter((p) => now - p.bornAt < 2800)
-        .slice(-1);
+      // Spawn new parcel if unseen
+      if (!seenIdsRef.current.has(newest.event_id)) {
+        seenIdsRef.current.add(newest.event_id);
+        return {
+          event_id: newest.event_id,
+          seq: newest.seq,
+          pin: newest.pin,
+          decided_bin: newest.decided_bin,
+          ml_recovered: newest.ml_recovered,
+          step: 1,
+          bornAt: Date.now(),
+        };
+      }
+      return prev;
     });
   }, [recentParcels, latestParcel, running]);
 
+  // State-driven progression: waits at Step 3 (Camera/OCR) until decided_bin arrives, NEVER vanishes mid-air
   useEffect(() => {
     const iv = setInterval(() => {
-      const now = Date.now();
-      setTickNow(now);
-      setBeltParcels((prev) =>
-        prev
-          .filter((p) => now - p.bornAt < 2800)
-          .map((p) => {
-            const age = now - p.bornAt;
-            const nextStep: StageStep =
-              age < 150 ? 1 : age < 600 ? 2 : age < 1150 ? 3 : age < 1850 ? 4 : 5;
-            return nextStep === p.step ? p : { ...p, step: nextStep };
-          })
-      );
-    }, 120);
+      setActiveParcel((prev) => {
+        if (!prev) return null;
+        const age = Date.now() - prev.bornAt;
+        if (prev.step === 1 && age >= 180) return { ...prev, step: 2 };
+        if (prev.step === 2 && age >= 650) return { ...prev, step: 3 };
+        if (prev.step === 3 && prev.decided_bin && age >= 1050) return { ...prev, step: 4 };
+        if (prev.step === 4 && age >= 2050) return { ...prev, step: 5 };
+        return prev;
+      });
+    }, 100);
     return () => clearInterval(iv);
   }, []);
 
-  const activeLead = beltParcels[beltParcels.length - 1];
-  const leadStep: StageStep = activeLead?.step ?? 1;
-  const targetBin = latestParcel?.decided_bin || activeLead?.decided_bin || '';
+  const beltParcels = activeParcel ? [activeParcel] : [];
+  const leadStep: StageStep = activeParcel?.step ?? 1;
   const humanTargetNode = crateNodes.find(
-    (n) => (n.code === 'M' || n.code === 'X') && beltParcels.some((p) => p.step >= 4 && p.decided_bin === n.code)
+    (n) => (n.code === 'M' || n.code === 'X') && activeParcel && activeParcel.step >= 4 && activeParcel.decided_bin === n.code
   );
   const needsHuman = Boolean(humanTargetNode);
 
@@ -288,14 +295,12 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
             const tNode = crateNodes.find((n) => n.code === p.decided_bin);
             const px = p.step === 1 ? 60 : p.step <= 3 ? 166 : tNode ? tNode.x : 166;
             const py = p.step === 5 && tNode ? 176 : 120;
-            const fading = tickNow - p.bornAt > 2450;
             return (
               <g
                 key={p.event_id}
                 style={{
                   transform: `translate(${px - 28}px, ${py}px)`,
-                  opacity: fading ? 0.25 : 1,
-                  transition: 'transform 820ms cubic-bezier(0.22, 1, 0.36, 1), opacity 400ms ease',
+                  transition: 'transform 820ms cubic-bezier(0.22, 1, 0.36, 1)',
                 }}
               >
                 <rect
