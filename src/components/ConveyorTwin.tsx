@@ -130,10 +130,10 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
       setActiveParcel((prev) => {
         if (!prev) return null;
         const age = Date.now() - prev.bornAt;
-        if (prev.step === 1 && age >= 180) return { ...prev, step: 2 };
-        if (prev.step === 2 && age >= 650) return { ...prev, step: 3 };
-        if (prev.step === 3 && prev.decided_bin && age >= 1050) return { ...prev, step: 4 };
-        if (prev.step === 4 && age >= 2050) return { ...prev, step: 5 };
+        if (prev.step === 1 && age >= 220) return { ...prev, step: 2 };
+        if (prev.step === 2 && age >= 700) return { ...prev, step: 3 };
+        if (prev.step === 3 && prev.decided_bin && age >= 1100) return { ...prev, step: 4 };
+        if (prev.step === 4 && age >= 2550) return { ...prev, step: 5 };
         return prev;
       });
     }, 100);
@@ -335,7 +335,7 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
                 key={p.event_id}
                 style={{
                   transform: `translate(${px - 28}px, ${py}px)`,
-                  transition: 'transform 820ms cubic-bezier(0.22, 1, 0.36, 1)',
+                  transition: 'transform 1350ms cubic-bezier(0.25, 0.8, 0.25, 1)',
                 }}
               >
                 <rect
