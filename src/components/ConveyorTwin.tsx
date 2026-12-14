@@ -214,37 +214,63 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
         })}
       </div>
 
-      {/* Spacious Full-Width SVG Stage */}
-      <div className="w-full overflow-x-auto rounded-xl bg-slate-900/60 border border-slate-800/80 p-2">
+      {/* Industrial 3D-Shaded Full-Width SVG Stage */}
+      <div className="w-full overflow-x-auto rounded-xl bg-slate-900/80 border border-slate-800 p-2">
         <svg viewBox="0 0 1100 265" className="w-full min-w-[760px] h-56 sm:h-60">
-          {/* Overhead Camera Gantry */}
-          <rect x="130" y="10" width="94" height="40" rx="9" fill={leadStep === 2 || leadStep === 3 ? '#78350f' : '#1e293b'} stroke={leadStep === 2 || leadStep === 3 ? '#fbbf24' : '#475569'} strokeWidth="2" />
-          <text x="177" y="28" textAnchor="middle" fill="#fbbf24" fontSize="12" fontWeight="700">CAMERA</text>
-          <text x="177" y="42" textAnchor="middle" fill="#cbd5e1" fontSize="10">QR + OCR</text>
+          <defs>
+            <linearGradient id="beltGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#1e293b" />
+              <stop offset="50%" stopColor="#0f172a" />
+              <stop offset="100%" stopColor="#020617" />
+            </linearGradient>
+            <linearGradient id="railGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#64748b" />
+              <stop offset="50%" stopColor="#334155" />
+              <stop offset="100%" stopColor="#1e293b" />
+            </linearGradient>
+            <linearGradient id="crateGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#1e293b" />
+              <stop offset="100%" stopColor="#0f172a" />
+            </linearGradient>
+            <linearGradient id="boxGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#f59e0b" />
+              <stop offset="100%" stopColor="#b45309" />
+            </linearGradient>
+          </defs>
+
+          {/* Overhead Camera Gantry Arch */}
+          <path d="M 136 118 L 136 28 Q 136 14 150 14 L 204 14 Q 218 14 218 28 L 218 118" fill="none" stroke="#475569" strokeWidth="5" />
+          <rect x="128" y="8" width="98" height="38" rx="8" fill={leadStep === 2 || leadStep === 3 ? '#78350f' : '#1e293b'} stroke={leadStep === 2 || leadStep === 3 ? '#fbbf24' : '#64748b'} strokeWidth="2" />
+          <circle cx="144" cy="27" r="4" fill={leadStep === 2 || leadStep === 3 ? '#fbbf24' : '#475569'} />
+          <text x="182" y="25" textAnchor="middle" fill="#fbbf24" fontSize="11.5" fontWeight="700">CAMERA</text>
+          <text x="182" y="39" textAnchor="middle" fill="#cbd5e1" fontSize="9.5">QR + OCR</text>
           {(leadStep === 2 || leadStep === 3) && (
-            <polygon points="158,50 196,50 220,118 134,118" fill="rgba(251, 191, 36, 0.16)" stroke="rgba(251,191,36,0.45)" strokeDasharray="4 4" />
+            <polygon points="158,46 196,46 220,118 134,118" fill="rgba(251, 191, 36, 0.18)" stroke="rgba(251,191,36,0.5)" strokeDasharray="4 4" />
           )}
 
           {/* IR1 Entry Sensor */}
-          <rect x="24" y="66" width="76" height="28" rx="7" fill={leadStep === 1 ? '#064e3b' : '#0f172a'} stroke="#10b981" strokeWidth="1.8" />
-          <text x="62" y="84" textAnchor="middle" fill="#34d399" fontSize="12" fontWeight="700">IR1 Entry</text>
-          <line x1="62" y1="94" x2="62" y2="118" stroke="#10b981" strokeDasharray="3 3" />
+          <rect x="24" y="64" width="76" height="28" rx="7" fill={leadStep === 1 ? '#064e3b' : '#0f172a'} stroke="#10b981" strokeWidth="2" />
+          <text x="62" y="82" textAnchor="middle" fill="#34d399" fontSize="11.5" fontWeight="700">IR1 Entry</text>
+          <line x1="62" y1="92" x2="62" y2="118" stroke="#10b981" strokeWidth="2" strokeDasharray="3 3" />
 
-          {/* Main Conveyor Belt Track (Full Width) */}
-          <rect x="18" y="118" width="1064" height="40" rx="20" fill="#0f172a" stroke="#334155" strokeWidth="2.5" />
+          {/* Main Conveyor Belt Frame & Metallic Rollers */}
+          <rect x="14" y="114" width="1072" height="48" rx="24" fill="url(#railGrad)" />
+          <rect x="20" y="120" width="1060" height="36" rx="18" fill="url(#beltGrad)" stroke="#475569" strokeWidth="1.5" />
+          <circle cx="38" cy="138" r="11" fill="#334155" stroke="#94a3b8" strokeWidth="2" />
+          <circle cx="1062" cy="138" r="11" fill="#334155" stroke="#94a3b8" strokeWidth="2" />
           <line
-            x1="38"
+            x1="54"
             y1="138"
-            x2="1062"
+            x2="1046"
             y2="138"
-            stroke="#38bdf8"
-            strokeWidth="3.5"
+            stroke={running ? '#38bdf8' : '#475569'}
+            strokeWidth="4"
             strokeDasharray="16 14"
             className={running ? 'belt-dash-flow' : ''}
             style={{ '--belt-dur': beltDuration } as CSSProperties}
           />
 
-          {/* Dynamic Zone Chutes & Diverters (Wider 104px Crates) */}
+          {/* Dynamic Zone Chutes & Pneumatic Diverter Arms */}
           {crateNodes.map((n) => {
             const isTarget = beltParcels.some((p) => p.step >= 4 && p.decided_bin === n.code);
             const full = n.count >= n.capacity;
@@ -253,17 +279,23 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
             const fillPct = Math.min(1, n.count / Math.max(n.capacity, 1));
             return (
               <g key={n.code}>
-                <rect x={n.x - 34} y="68" width="68" height="24" rx="6" fill="#0f172a" stroke={isTarget ? n.color : '#475569'} strokeWidth="1.5" />
-                <text x={n.x} y="84" textAnchor="middle" fill={isTarget ? n.color : '#cbd5e1'} fontSize="11" fontWeight="700">
+                <rect x={n.x - 34} y="66" width="68" height="24" rx="6" fill="#0f172a" stroke={isTarget ? n.color : '#475569'} strokeWidth="1.5" />
+                <text x={n.x} y="82" textAnchor="middle" fill={isTarget ? n.color : '#cbd5e1'} fontSize="11" fontWeight="700">
                   {n.code === 'M' || n.code === 'X' ? 'IR5' : `IR_${n.code}`}
                 </text>
-                <line x1={n.x} y1="92" x2={n.x} y2="118" stroke={isTarget ? n.color : '#334155'} strokeWidth={isTarget ? 2.5 : 1.5} strokeDasharray="3 3" />
-                <line x1={n.x} y1="158" x2={n.x} y2="180" stroke={isTarget ? n.color : '#334155'} strokeWidth={isTarget ? 3 : 1.5} />
-                <rect x={n.x - 52} y="180" width="104" height="72" rx="10" fill={isTarget ? '#1e293b' : '#0f172a'} stroke={crateStroke} strokeWidth={isTarget || full ? 2.5 : 1.5} />
-                <rect x={n.x - 44} y={246 - Math.round(fillPct * 12)} width="88" height={Math.max(4, Math.round(fillPct * 12))} rx="3" fill={full ? '#ef4444' : nearFull ? '#f59e0b' : n.color} opacity="0.75" />
-                <text x={n.x} y="200" textAnchor="middle" fill="#f8fafc" fontSize="13" fontWeight="700">{n.label}</text>
-                <text x={n.x} y="216" textAnchor="middle" fill="#94a3b8" fontSize="10">{n.sub}</text>
-                <text x={n.x} y="233" textAnchor="middle" fill={full ? '#fca5a5' : n.color} fontSize="12" fontWeight="700">
+                <line x1={n.x} y1="90" x2={n.x} y2="118" stroke={isTarget ? n.color : '#334155'} strokeWidth={isTarget ? 2.5 : 1.5} strokeDasharray="3 3" />
+                {/* Pneumatic Diverter Arm */}
+                {isTarget && (
+                  <line x1={n.x - 22} y1="122" x2={n.x + 12} y2="152" stroke={n.color} strokeWidth="5" strokeLinecap="round" />
+                )}
+                {/* Chute Slide */}
+                <path d={`M ${n.x - 14} 162 L ${n.x - 22} 182 L ${n.x + 22} 182 L ${n.x + 14} 162 Z`} fill={isTarget ? 'rgba(56,189,248,0.2)' : '#1e293b'} stroke={isTarget ? n.color : '#334155'} strokeWidth="1.5" />
+                {/* 3D-Shaded Crate Box */}
+                <rect x={n.x - 52} y="182" width="104" height="72" rx="10" fill={isTarget ? '#1e293b' : 'url(#crateGrad)'} stroke={crateStroke} strokeWidth={isTarget || full ? 2.5 : 1.5} />
+                <rect x={n.x - 44} y={248 - Math.round(fillPct * 12)} width="88" height={Math.max(4, Math.round(fillPct * 12))} rx="3" fill={full ? '#ef4444' : nearFull ? '#f59e0b' : n.color} opacity="0.8" />
+                <text x={n.x} y="202" textAnchor="middle" fill="#f8fafc" fontSize="13" fontWeight="700">{n.label}</text>
+                <text x={n.x} y="218" textAnchor="middle" fill="#94a3b8" fontSize="10">{n.sub}</text>
+                <text x={n.x} y="235" textAnchor="middle" fill={full ? '#fca5a5' : n.color} fontSize="12" fontWeight="700">
                   {n.count}/{n.capacity}
                 </text>
               </g>

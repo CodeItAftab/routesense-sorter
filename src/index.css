@@ -16,10 +16,11 @@
     stroke-dashoffset: 0;
   }
   100% {
-    stroke-dashoffset: -40;
+    stroke-dashoffset: -60;
   }
 }
 
-.animate-belt {
-  animation: belt-scroll var(--belt-duration, 1.2s) linear infinite;
+.animate-belt,
+.belt-dash-flow {
+  animation: belt-scroll var(--belt-dur, var(--belt-duration, 1.0s)) linear infinite;
 }

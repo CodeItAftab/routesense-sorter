@@ -33,7 +33,7 @@ export function MlView({ mlStatus, token }: Props) {
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-slate-900">Self-Learning ML Adaptation Engine</h1>
           <p className="text-xs text-slate-500">
-            Online Multinomial Naive Bayes + Learned Character Confusion Matrix updated automatically on every resolved exception &amp; QR teacher scan
+            Continuously learns from your team&apos;s exception fixes and clean QR scans to auto-recover damaged labels
           </p>
         </div>
         <button
@@ -42,6 +42,28 @@ export function MlView({ mlStatus, token }: Props) {
         >
           <Download className="h-3.5 w-3.5" /> Export RapidOCR Training JSONL
         </button>
+      </div>
+
+      {/* Plain-English 3-Step Explainer */}
+      <div className="rounded-2xl bg-slate-900 text-white p-5 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div className="rounded-xl bg-white/5 border border-white/10 p-3.5 space-y-1">
+          <div className="font-semibold text-sky-300">1. Learns Automatically (Zero Extra Work)</div>
+          <p className="text-slate-300">
+            Every clean QR scan acts as a teacher, and every Exception you resolve feeds a human-verified correction sample into DynamoDB.
+          </p>
+        </div>
+        <div className="rounded-xl bg-white/5 border border-white/10 p-3.5 space-y-1">
+          <div className="font-semibold text-emerald-300">2. Builds Word Weights &amp; Typo Matrix</div>
+          <p className="text-slate-300">
+            Maps neighborhood/address text tokens (e.g. &ldquo;koramangala&rdquo; &rarr; 560101) and learns OCR character typos (like O&rarr;0, S&rarr;5).
+          </p>
+        </div>
+        <div className="rounded-xl bg-white/5 border border-white/10 p-3.5 space-y-1">
+          <div className="font-semibold text-violet-300">3. Auto-Saves Damaged Labels Next Time</div>
+          <p className="text-slate-300">
+            When a blurry or scuffed label arrives later, the model recovers its PIN &amp; Crate automatically instead of sending it to Exception Crate X.
+          </p>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

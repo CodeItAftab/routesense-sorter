@@ -10,13 +10,17 @@ export function ReportsView({ parcels }: Props) {
   const ocr = parcels.filter((p) => p.vision_method === 'ocr').length;
   const none = Math.max(0, parcels.length - qr - ocr);
 
-  const crateCounts: Record<string, number> = { A: 0, B: 0, M: 0, X: 0 };
+  const crateCounts: Record<string, number> = { A: 0, B: 0, C: 0, D: 0, M: 0, X: 0 };
   const reasonCounts: Record<string, number> = {};
+  let mlRecovered = 0;
+  let totalValue = 0;
   for (const p of parcels) {
     const b = p.decided_bin || 'X';
-    if (b in crateCounts) crateCounts[b] += 1;
+    crateCounts[b] = (crateCounts[b] || 0) + 1;
     const r = p.reason_code || 'OK';
     reasonCounts[r] = (reasonCounts[r] || 0) + 1;
+    if (p.ml_recovered) mlRecovered += 1;
+    totalValue += Number(p.order_value || 0);
   }
 
   // SVG Donut Math
@@ -45,9 +49,19 @@ export function ReportsView({ parcels }: Props) {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight text-slate-900">Graphical Analytics & Reports</h1>
-        <p className="text-xs text-slate-500">Visual breakdown of QR vs. Free RapidOCR accuracy, decision latency, and crate distribution</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">Graphical Analytics &amp; Shift Reports</h1>
+          <p className="text-xs text-slate-500">
+            {parcels.length} parcels • ₹{totalValue.toLocaleString()} total order value • {mlRecovered} ML auto-recovered
+          </p>
+        </div>
+        <button
+          onClick={() => window.print()}
+          className="rounded-xl bg-slate-900 text-white px-3.5 py-2 text-xs font-medium hover:bg-slate-800"
+        >
+          Print / Save PDF Report
+        </button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -113,10 +127,12 @@ export function ReportsView({ parcels }: Props) {
         <h3 className="text-sm font-semibold text-slate-900">Crate Distribution</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[
-            { label: 'Zone Crate A (South-A)', val: crateCounts.A, color: 'bg-emerald-500' },
-            { label: 'Zone Crate B (East-B)', val: crateCounts.B, color: 'bg-blue-500' },
-            { label: 'Manual Lane M (Fragile)', val: crateCounts.M, color: 'bg-violet-500' },
-            { label: 'Exception Crate X', val: crateCounts.X, color: 'bg-rose-500' },
+            { label: 'Zone Crate A (South-A)', val: crateCounts.A || 0, color: 'bg-sky-500' },
+            { label: 'Zone Crate B (East-B)', val: crateCounts.B || 0, color: 'bg-emerald-500' },
+            { label: 'Zone Crate C (West-C)', val: crateCounts.C || 0, color: 'bg-amber-500' },
+            { label: 'Zone Crate D (North-D)', val: crateCounts.D || 0, color: 'bg-indigo-500' },
+            { label: 'Manual Lane M (Fragile)', val: crateCounts.M || 0, color: 'bg-violet-500' },
+            { label: 'Exception Crate X', val: crateCounts.X || 0, color: 'bg-rose-500' },
           ].map((c) => {
             const pct = Math.round((c.val / total) * 100);
             return (
