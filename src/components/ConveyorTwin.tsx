@@ -90,10 +90,10 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
           });
         }
       }
-      // Keep up to 5 parcels that are < 6s old so they finish their chute drop cleanly
+      // Keep active parcels < 2.8s so only the current parcel is on the belt with zero overlap
       return Array.from(map.values())
-        .filter((p) => now - p.bornAt < 6000)
-        .slice(-5);
+        .filter((p) => now - p.bornAt < 2800)
+        .slice(-1);
     });
   }, [recentParcels, latestParcel]);
 
@@ -103,15 +103,15 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
       setTickNow(now);
       setBeltParcels((prev) =>
         prev
-          .filter((p) => now - p.bornAt < 5800)
+          .filter((p) => now - p.bornAt < 2800)
           .map((p) => {
             const age = now - p.bornAt;
             const nextStep: StageStep =
-              age < 250 ? 1 : age < 1100 ? 2 : age < 1950 ? 3 : age < 3050 ? 4 : 5;
+              age < 150 ? 1 : age < 600 ? 2 : age < 1150 ? 3 : age < 1850 ? 4 : 5;
             return nextStep === p.step ? p : { ...p, step: nextStep };
           })
       );
-    }, 150);
+    }, 120);
     return () => clearInterval(iv);
   }, []);
 
@@ -271,7 +271,7 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
             const tNode = crateNodes.find((n) => n.code === p.decided_bin);
             const px = p.step === 1 ? 85 : p.step <= 3 ? 200 : tNode ? tNode.x : 200;
             const py = p.step === 5 && tNode ? 216 : 152;
-            const fading = tickNow - p.bornAt > 4800;
+            const fading = tickNow - p.bornAt > 2450;
             return (
               <g
                 key={p.event_id}
