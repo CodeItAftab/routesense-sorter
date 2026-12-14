@@ -12,6 +12,7 @@ import {
   Package,
   Settings,
   ShieldAlert,
+  X,
 } from 'lucide-react';
 import { api, WS_URL } from './api';
 import { clearSession, loadSession } from './auth';
@@ -46,13 +47,30 @@ export function App() {
   const [wsConnected, setWsConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cmdBusy, setCmdBusy] = useState(false);
+  const [toasts, setToasts] = useState<Array<AlertRecord & { toastId: string }>>([]);
+  const seenAlertKeysRef = useRef<Set<string>>(new Set());
   const failCountRef = useRef(0);
+
+  const pushToast = useCallback((a: AlertRecord) => {
+    const toastId = `${a.alert_key}-${Date.now()}`;
+    setToasts((prev) => [...prev.slice(-2), { ...a, toastId }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.toastId !== toastId));
+    }, 7000);
+  }, []);
 
   const refreshAll = useCallback(async () => {
     if (!session) return;
     try {
       const sumRes = await api.getSummary(session.idToken, stationId);
       setSummary(sumRes);
+      for (const a of sumRes.open_alerts || []) {
+        const keyStamp = `${a.alert_key}#${a.last_seen || ''}`;
+        if (!seenAlertKeysRef.current.has(keyStamp)) {
+          seenAlertKeysRef.current.add(keyStamp);
+          if (seenAlertKeysRef.current.size > 1) pushToast(a);
+        }
+      }
       if (sumRes.open_exceptions_list) {
         setExceptions(sumRes.open_exceptions_list);
       }
@@ -113,6 +131,11 @@ export function App() {
     ws.onmessage = (ev) => {
       try {
         const msg = JSON.parse(ev.data);
+        if (msg?.type === 'alert' && msg?.data?.code) {
+          const al = msg.data as AlertRecord;
+          seenAlertKeysRef.current.add(`${al.alert_key}#${al.last_seen || ''}`);
+          pushToast(al);
+        }
         if (msg?.type === 'parcel_photo' && msg?.data?.event_id && msg?.data?.image_url) {
           setSummary((prev) =>
             prev
@@ -386,6 +409,47 @@ export function App() {
       </div>
 
       <LabelInspectorModal parcel={inspected} onClose={() => setInspected(null)} />
+
+      {/* Live Alert Toasts */}
+      {toasts.length > 0 && (
+        <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none">
+          {toasts.map((t) => {
+            const crit = t.severity === 'critical';
+            return (
+              <div
+                key={t.toastId}
+                className={`pointer-events-auto rounded-2xl border p-3.5 shadow-lg flex items-start gap-3 transition-all ${
+                  crit ? 'bg-rose-950 text-white border-rose-700' : 'bg-amber-950 text-white border-amber-700'
+                }`}
+              >
+                <AlertTriangle className={`h-4 w-4 mt-0.5 shrink-0 ${crit ? 'text-rose-400' : 'text-amber-400'}`} />
+                <div className="flex-1 min-w-0 text-xs">
+                  <div className="font-semibold flex items-center gap-1.5">
+                    <span>{t.code}</span>
+                    <span className="opacity-70 font-normal">({t.part})</span>
+                  </div>
+                  <p className="opacity-90 mt-0.5 line-clamp-2">{t.message}</p>
+                  <button
+                    onClick={() => {
+                      setTab('alerts');
+                      setToasts((prev) => prev.filter((x) => x.toastId !== t.toastId));
+                    }}
+                    className="mt-1.5 text-[11px] font-semibold underline underline-offset-2 text-sky-300 hover:text-sky-200"
+                  >
+                    Open Alerts →
+                  </button>
+                </div>
+                <button
+                  onClick={() => setToasts((prev) => prev.filter((x) => x.toastId !== t.toastId))}
+                  className="p-0.5 opacity-70 hover:opacity-100"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
