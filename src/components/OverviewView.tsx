@@ -38,7 +38,7 @@ export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOp
   const fullAlerts = open_alerts.filter((a) => a.code === 'BIN_FULL');
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-5">
       {fullAlerts.map((a) => {
         const binCode = a.part.replace('bin_', '').toUpperCase();
         return (
@@ -126,8 +126,8 @@ export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOp
       />
 
       {/* SECOND ROW: Live Camera Capture (Left 5 cols) + KPIs & Vision Split (Right 7 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <div className="lg:col-span-5 rounded-2xl bg-white border border-slate-200 p-3.5 flex flex-col justify-between">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div className="lg:col-span-5 rounded-2xl bg-white border border-slate-200 p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
               <ScanLine className="h-4 w-4 text-amber-500" /> Live Camera Capture
