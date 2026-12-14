@@ -13,11 +13,11 @@ const ZONE_COLOR: Record<string, string> = {
   'North-D': '#8b5cf6',
 };
 
-// Project India lat (7..34) & lng (68..96) into SVG (420 x 460)
-function projectIndia(lat: number, lng: number): { x: number; y: number } {
-  const x = ((lng - 68) / (96 - 68)) * 340 + 40;
-  const y = ((34 - lat) / (34 - 7)) * 380 + 35;
-  return { x: Math.max(30, Math.min(390, x)), y: Math.max(25, Math.min(430, y)) };
+// Project Bengaluru Metro Hub lat (12.88..13.12) & lng (77.49..77.77) into SVG (420 x 450)
+function projectMetroHub(lat: number, lng: number): { x: number; y: number } {
+  const x = ((lng - 77.49) / (77.77 - 77.49)) * 340 + 40;
+  const y = ((13.12 - lat) / (13.12 - 12.88)) * 370 + 40;
+  return { x: Math.max(36, Math.min(384, x)), y: Math.max(36, Math.min(414, y)) };
 }
 
 export function InsightsView({ insights }: Props) {
@@ -109,8 +109,8 @@ export function InsightsView({ insights }: Props) {
         <div className="lg:col-span-7 rounded-2xl bg-slate-950 text-white border border-slate-800 p-5">
           <div className="flex items-center justify-between mb-3">
             <div>
-              <h3 className="text-sm font-semibold">Interactive Pan-India Delivery Demand Map</h3>
-              <p className="text-[11px] text-slate-400">Bubble size = parcel volume • Click any city node to inspect products &amp; revenue</p>
+              <h3 className="text-sm font-semibold">Interactive Metro Hub Delivery Zone Map (Bengaluru)</h3>
+              <p className="text-[11px] text-slate-400">One sorting machine covering 4 city zones (16 PINs) • Click any locality to drill down</p>
             </div>
             <div className="flex flex-wrap gap-2 text-[10px]">
               {Object.entries(ZONE_COLOR).map(([z, clr]) => (
@@ -122,24 +122,26 @@ export function InsightsView({ insights }: Props) {
           </div>
 
           <svg viewBox="0 0 420 450" className="w-full h-80 bg-slate-900/60 rounded-xl border border-slate-800">
-            {/* Subtle India Outline Polygon */}
-            <polygon
-              points="160,35 205,45 230,85 265,115 335,140 365,175 330,220 295,220 270,275 215,345 180,415 155,395 135,315 100,260 65,205 95,155 125,100"
-              fill="#0f172a"
-              stroke="#334155"
-              strokeWidth="2"
-            />
+            {/* Metro Ring Road & Quadrant Grid */}
+            <circle cx="210" cy="225" r="155" fill="#0f172a" stroke="#1e293b" strokeWidth="2" strokeDasharray="6 4" />
+            <circle cx="210" cy="225" r="85" fill="none" stroke="#1e293b" strokeWidth="1.5" />
+            <line x1="210" y1="25" x2="210" y2="425" stroke="#1e293b" strokeWidth="1.5" />
+            <line x1="25" y1="225" x2="395" y2="225" stroke="#1e293b" strokeWidth="1.5" />
+            <text x="210" y="22" textAnchor="middle" fill="#8b5cf6" fontSize="10" fontWeight="700">NORTH-D</text>
+            <text x="210" y="440" textAnchor="middle" fill="#0ea5e9" fontSize="10" fontWeight="700">SOUTH-A</text>
+            <text x="382" y="218" textAnchor="end" fill="#10b981" fontSize="10" fontWeight="700">EAST-B</text>
+            <text x="38" y="218" textAnchor="start" fill="#f59e0b" fontSize="10" fontWeight="700">WEST-C</text>
             {insights.regions.map((r) => {
-              const { x, y } = projectIndia(r.lat, r.lng);
+              const { x, y } = projectMetroHub(r.lat, r.lng);
               const clr = ZONE_COLOR[r.zone] || '#94a3b8';
-              const radius = Math.min(24, Math.max(7, 6 + Math.sqrt(r.count) * 3));
+              const radius = Math.min(22, Math.max(7, 6 + Math.sqrt(r.count) * 3));
               const isSel = selectedRegion?.pin === r.pin;
               return (
-                <g key={`${r.city}-${r.pin}`} onClick={() => setSelectedPin(r.pin)} className="cursor-pointer">
+                <g key={`${r.locality}-${r.pin}`} onClick={() => setSelectedPin(r.pin)} className="cursor-pointer">
                   {isSel && <circle cx={x} cy={y} r={radius + 6} fill="none" stroke="#ffffff" strokeWidth="2" strokeDasharray="3 3" />}
-                  <circle cx={x} cy={y} r={radius} fill={clr} opacity="0.82" stroke="#ffffff" strokeWidth={isSel ? 2 : 1} />
+                  <circle cx={x} cy={y} r={radius} fill={clr} opacity="0.85" stroke="#ffffff" strokeWidth={isSel ? 2 : 1} />
                   <text x={x} y={y - radius - 4} textAnchor="middle" fill="#e2e8f0" fontSize="9.5" fontWeight="600">
-                    {r.city} ({r.count})
+                    {r.locality} ({r.count})
                   </text>
                 </g>
               );
