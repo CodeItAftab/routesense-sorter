@@ -141,7 +141,7 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
   const needsHuman = Boolean(humanTargetNode);
 
   return (
-    <div className="rounded-2xl bg-slate-950 text-white border border-slate-800 p-5 shadow-md overflow-hidden flex flex-col gap-4">
+    <div className="rounded-2xl bg-slate-950 text-white border border-slate-800 p-3.5 shadow-md overflow-hidden flex flex-col gap-2.5">
       {/* Header Telemetry Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -207,9 +207,9 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
         })}
       </div>
 
-      {/* Balanced Readable SVG Stage */}
-      <div className="w-full overflow-x-auto rounded-xl bg-slate-900/60 border border-slate-800/80 p-2">
-        <svg viewBox="0 0 860 275" className="w-full min-w-[620px] h-60 sm:h-64">
+      {/* Compact Readable Full-Width SVG Stage */}
+      <div className="w-full overflow-x-auto rounded-xl bg-slate-900/60 border border-slate-800/80 p-1.5">
+        <svg viewBox="0 0 860 262" className="w-full min-w-[620px] h-44 sm:h-48">
           {/* Overhead Camera Gantry */}
           <rect x="122" y="10" width="88" height="40" rx="9" fill={leadStep === 2 || leadStep === 3 ? '#78350f' : '#1e293b'} stroke={leadStep === 2 || leadStep === 3 ? '#fbbf24' : '#475569'} strokeWidth="2" />
           <text x="166" y="28" textAnchor="middle" fill="#fbbf24" fontSize="11.5" fontWeight="700">CAMERA</text>

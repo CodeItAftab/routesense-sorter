@@ -38,7 +38,7 @@ export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOp
   const fullAlerts = open_alerts.filter((a) => a.code === 'BIN_FULL');
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {fullAlerts.map((a) => {
         const binCode = a.part.replace('bin_', '').toUpperCase();
         return (
@@ -101,18 +101,18 @@ export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOp
       {open_alerts.filter((a) => a.code !== 'BIN_FULL').length > 0 && (
         <div
           onClick={onOpenAlerts}
-          className="cursor-pointer rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 flex flex-wrap items-center justify-between gap-3 hover:bg-amber-100/70 transition"
+          className="cursor-pointer rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 flex flex-wrap items-center justify-between gap-2 hover:bg-amber-100/70 transition"
         >
-          <div className="flex items-center gap-3">
-            <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0" />
-            <div>
-              <div className="text-xs font-semibold text-amber-950">
-                {open_alerts.length} Active Alert{open_alerts.length > 1 ? 's' : ''} — Latest: {open_alerts[0].code} ({open_alerts[0].part})
-              </div>
-              <div className="text-xs text-amber-800">{open_alerts[0].message}</div>
+          <div className="flex items-center gap-2.5">
+            <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+            <div className="text-xs text-amber-950">
+              <span className="font-semibold">
+                {open_alerts.length} Active Alert{open_alerts.length > 1 ? 's' : ''} — {open_alerts[0].code} ({open_alerts[0].part}):
+              </span>{' '}
+              <span className="text-amber-800">{open_alerts[0].message}</span>
             </div>
           </div>
-          <span className="rounded-xl bg-amber-600 text-white px-3 py-1.5 text-xs font-semibold">View Active Alerts →</span>
+          <span className="rounded-lg bg-amber-600 text-white px-2.5 py-1 text-[11px] font-semibold">View Alerts →</span>
         </div>
       )}
 
@@ -126,8 +126,8 @@ export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOp
       />
 
       {/* SECOND ROW: Live Camera Capture (Left 5 cols) + KPIs & Vision Split (Right 7 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <div className="lg:col-span-5 rounded-2xl bg-white border border-slate-200 p-4 flex flex-col justify-between">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div className="lg:col-span-5 rounded-2xl bg-white border border-slate-200 p-3.5 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
               <ScanLine className="h-4 w-4 text-amber-500" /> Live Camera Capture
