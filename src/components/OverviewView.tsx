@@ -116,16 +116,18 @@ export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOp
         </div>
       )}
 
-      {/* TOP ROW: Full-Width Large Conveyor Twin + Live Camera Capture Below */}
-      <ConveyorTwin
-        station={station}
-        bins={orderedBins}
-        latestParcel={latest}
-        recentParcels={recent_parcels}
-        meanDecisionMs={kpis.mean_decision_ms}
-      />
-
+      {/* TOP ROW: Compact Conveyor Twin (Left 7 cols) + Live Camera Capture (Right 5 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div className="lg:col-span-7">
+          <ConveyorTwin
+            station={station}
+            bins={orderedBins}
+            latestParcel={latest}
+            recentParcels={recent_parcels}
+            meanDecisionMs={kpis.mean_decision_ms}
+          />
+        </div>
+
         <div className="lg:col-span-5 rounded-2xl bg-white border border-slate-200 p-4 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
@@ -189,9 +191,10 @@ export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOp
             </div>
           )}
         </div>
+      </div>
 
-        {/* KPI Strip + Vision Summary beside Live Camera */}
-        <div className="lg:col-span-7 grid grid-cols-2 gap-4">
+      {/* KPI Strip + Vision Summary */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="rounded-2xl bg-white border border-slate-200 p-4 flex flex-col justify-between">
             <div className="text-xs font-medium text-slate-500">Parcels Processed</div>
             <div className="font-mono-num text-3xl font-bold text-slate-900 mt-1">{kpis.parcels_today}</div>
@@ -223,7 +226,6 @@ export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOp
               <span>OCR: {kpis.ocr_count}</span>
             </div>
           </div>
-        </div>
       </div>
 
       {/* Dynamic Crate Cards */}

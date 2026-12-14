@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Activity, Cpu, Gauge, UserCheck, Wifi } from 'lucide-react';
 import type { BinStatus, ParcelRecord, StationState } from '../types';
 
@@ -61,17 +61,35 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
   // Independent multi-parcel animation queue so incoming parcels NEVER erase in-flight parcels
   const [beltParcels, setBeltParcels] = useState<BeltParcel[]>([]);
   const [tickNow, setTickNow] = useState(() => Date.now());
+  const seenIdsRef = useRef<Set<string>>(new Set());
+
+  // Clear any in-flight animation immediately when the belt/simulator stops
+  useEffect(() => {
+    if (!running) {
+      setBeltParcels([]);
+    }
+  }, [running]);
 
   useEffect(() => {
     const incoming = recentParcels.length ? recentParcels.slice(0, 4) : latestParcel ? [latestParcel] : [];
     if (!incoming.length) return;
+    // Seed initial history on first load without animating old parcels
+    if (seenIdsRef.current.size === 0 && !running) {
+      for (const item of incoming) {
+        if (item?.event_id) seenIdsRef.current.add(item.event_id);
+      }
+      return;
+    }
+    if (!running) return;
+
     setBeltParcels((prev) => {
       const now = Date.now();
       const map = new Map(prev.map((p) => [p.event_id, p]));
       for (const item of incoming) {
         if (!item?.event_id) continue;
         const ex = map.get(item.event_id);
-        if (!ex) {
+        if (!ex && !seenIdsRef.current.has(item.event_id)) {
+          seenIdsRef.current.add(item.event_id);
           map.set(item.event_id, {
             event_id: item.event_id,
             seq: item.seq,
@@ -81,7 +99,7 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
             step: 1,
             bornAt: now,
           });
-        } else {
+        } else if (ex) {
           map.set(item.event_id, {
             ...ex,
             pin: item.pin ?? ex.pin,
@@ -90,12 +108,11 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
           });
         }
       }
-      // Keep active parcels < 2.8s so only the current parcel is on the belt with zero overlap
       return Array.from(map.values())
         .filter((p) => now - p.bornAt < 2800)
         .slice(-1);
     });
-  }, [recentParcels, latestParcel]);
+  }, [recentParcels, latestParcel, running]);
 
   useEffect(() => {
     const iv = setInterval(() => {
@@ -190,9 +207,9 @@ export function ConveyorTwin({ station, bins, latestParcel, recentParcels = [], 
         })}
       </div>
 
-      {/* Large Dynamic SVG Stage */}
-      <div className="w-full overflow-x-auto rounded-xl bg-slate-900/60 border border-slate-800/80 p-2">
-        <svg viewBox="0 0 1120 330" className="w-full min-w-[780px] h-72 sm:h-80">
+      {/* Compact Dynamic SVG Stage */}
+      <div className="w-full overflow-x-auto rounded-xl bg-slate-900/60 border border-slate-800/80 p-1.5">
+        <svg viewBox="0 0 1120 315" className="w-full min-w-[660px] h-48 sm:h-52">
           {/* Overhead Camera Gantry */}
           <rect x="155" y="18" width="90" height="44" rx="10" fill={leadStep === 2 || leadStep === 3 ? '#78350f' : '#1e293b'} stroke={leadStep === 2 || leadStep === 3 ? '#fbbf24' : '#475569'} strokeWidth="2" />
           <text x="200" y="38" textAnchor="middle" fill="#fbbf24" fontSize="11" fontWeight="700">CAMERA</text>
