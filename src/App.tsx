@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   BarChart3,
   Box,
-  Brain,
   Cpu,
   Globe,
   Layers,
@@ -23,14 +22,13 @@ import { InsightsView } from './components/InsightsView';
 import { LabelInspectorModal } from './components/LabelInspectorModal';
 import { LoginView } from './components/LoginView';
 import { MachineView } from './components/MachineView';
-import { MlView } from './components/MlView';
 import { OverviewView } from './components/OverviewView';
 import { ParcelsView } from './components/ParcelsView';
 import { ReportsView } from './components/ReportsView';
 import { SettingsView } from './components/SettingsView';
-import type { AlertRecord, AuthSession, InsightsResponse, MlStatusResponse, ParcelRecord, SettingsResponse, SummaryResponse } from './types';
+import type { AlertRecord, AuthSession, InsightsResponse, ParcelRecord, SettingsResponse, SummaryResponse } from './types';
 
-type Tab = 'overview' | 'crates' | 'parcels' | 'exceptions' | 'insights' | 'ml' | 'alerts' | 'machine' | 'reports' | 'settings';
+type Tab = 'overview' | 'crates' | 'parcels' | 'exceptions' | 'insights' | 'alerts' | 'machine' | 'reports' | 'settings';
 
 export function App() {
   const [session, setSession] = useState<AuthSession | null>(() => loadSession());
@@ -42,7 +40,6 @@ export function App() {
   const [alerts, setAlerts] = useState<AlertRecord[]>([]);
   const [settings, setSettings] = useState<SettingsResponse | null>(null);
   const [insights, setInsights] = useState<InsightsResponse | null>(null);
-  const [mlStatus, setMlStatus] = useState<MlStatusResponse | null>(null);
   const [inspected, setInspected] = useState<ParcelRecord | null>(null);
   const [wsConnected, setWsConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,9 +86,6 @@ export function App() {
       } else if (tab === 'insights') {
         const insRes = await api.getInsights(session.idToken, stationId);
         setInsights(insRes);
-      } else if (tab === 'ml') {
-        const mlRes = await api.getMlStatus(session.idToken);
-        setMlStatus(mlRes);
       }
       failCountRef.current = 0;
       setError(null);
@@ -267,7 +261,6 @@ export function App() {
       group: 'Operations',
       items: [
         { id: 'insights', label: 'Business Insights', icon: Globe },
-        { id: 'ml', label: 'Smart Recovery', icon: Brain },
         { id: 'alerts', label: 'Alerts', icon: ShieldAlert, badge: openAlertsCount || undefined },
         { id: 'machine', label: 'Machine Health', icon: Cpu, managerOnly: true },
         { id: 'reports', label: 'Reports', icon: BarChart3, managerOnly: true },
@@ -280,9 +273,9 @@ export function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
-      {/* Precision Sidebar */}
-      <aside className="w-60 bg-slate-950 text-slate-300 flex flex-col shrink-0 border-r border-slate-800">
+    <div className="h-screen overflow-hidden bg-slate-50 flex">
+      {/* Precision Fixed Sidebar */}
+      <aside className="w-60 h-screen overflow-y-auto bg-slate-950 text-slate-300 flex flex-col shrink-0 border-r border-slate-800">
         <div className="px-5 py-5 flex items-center gap-3 border-b border-slate-800/80">
           <div className="h-8 w-8 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-bold">
             <Box className="h-4 w-4" />
@@ -368,8 +361,8 @@ export function App() {
         </div>
       </aside>
 
-      {/* Main Content (Full-Height, No Redundant Top Navbar) */}
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* Main Content (Independent Scroll Container) */}
+      <div className="flex-1 h-screen overflow-y-auto flex flex-col min-w-0">
         <main className="p-4 sm:p-5 max-w-7xl w-full mx-auto">
           {error && (
             <div className="mb-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700">
@@ -401,7 +394,6 @@ export function App() {
           )}
           {tab === 'exceptions' && <ExceptionsView exceptions={exceptions} onResolve={handleResolveException} />}
           {tab === 'insights' && <InsightsView insights={insights} />}
-          {tab === 'ml' && <MlView mlStatus={mlStatus} token={session.idToken} />}
           {tab === 'alerts' && <AlertsView alerts={alerts} onAck={handleAckAlert} />}
           {tab === 'machine' && session.role === 'manager' && <MachineView station={summary?.station || null} />}
           {tab === 'reports' && session.role === 'manager' && <ReportsView parcels={parcels} />}

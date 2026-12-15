@@ -1,15 +1,13 @@
 import { useMemo, useState } from 'react';
 import {
-  AlertCircle,
-  Building2,
   IndianRupee,
-  Layers,
   MapPin,
-  PackageCheck,
-  ShieldCheck,
-  Sparkles,
-  TrendingUp,
+  Package,
+  ShieldAlert,
+  ShoppingBag,
   Truck,
+  Users,
+  Wallet,
 } from 'lucide-react';
 import type { InsightsResponse } from '../types';
 
@@ -17,465 +15,406 @@ interface Props {
   insights: InsightsResponse | null;
 }
 
-type InsightTab = 'strategy' | 'zones' | 'catalog';
-
-const ZONE_STYLE: Record<string, { badge: string; bar: string; crate: string }> = {
-  'South-A': { badge: 'bg-sky-50 text-sky-700 border-sky-200', bar: 'bg-sky-500', crate: 'Crate A' },
-  'East-B': { badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', bar: 'bg-emerald-500', crate: 'Crate B' },
-  'West-C': { badge: 'bg-amber-50 text-amber-700 border-amber-200', bar: 'bg-amber-500', crate: 'Crate C' },
-  'North-D': { badge: 'bg-violet-50 text-violet-700 border-violet-200', bar: 'bg-violet-500', crate: 'Crate D' },
+const ZONE_META: Record<string, { color: string; stroke: string; badge: string; bar: string; label: string }> = {
+  'South-A': {
+    color: 'text-sky-700',
+    stroke: '#0ea5e9',
+    badge: 'bg-sky-50 text-sky-700 border-sky-200',
+    bar: 'bg-sky-500',
+    label: 'South Bengaluru',
+  },
+  'East-B': {
+    color: 'text-emerald-700',
+    stroke: '#10b981',
+    badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    bar: 'bg-emerald-500',
+    label: 'East Bengaluru',
+  },
+  'West-C': {
+    color: 'text-amber-700',
+    stroke: '#f59e0b',
+    badge: 'bg-amber-50 text-amber-700 border-amber-200',
+    bar: 'bg-amber-500',
+    label: 'West Bengaluru',
+  },
+  'North-D': {
+    color: 'text-violet-700',
+    stroke: '#8b5cf6',
+    badge: 'bg-violet-50 text-violet-700 border-violet-200',
+    bar: 'bg-violet-500',
+    label: 'North Bengaluru',
+  },
 };
 
 export function InsightsView({ insights }: Props) {
-  const [subTab, setSubTab] = useState<InsightTab>('strategy');
-  const [zoneFilter, setZoneFilter] = useState<string>('ALL');
-  const [selectedPin, setSelectedPin] = useState<string | null>(null);
+  const [selectedZone, setSelectedZone] = useState<string>('ALL');
 
-  const analytics = useMemo(() => {
+  const data = useMemo(() => {
     if (!insights) return null;
     const totalP = Math.max(insights.total_parcels, 1);
     const totalRev = Math.max(insights.total_revenue, 1);
-    const aov = Math.round(insights.total_revenue / totalP);
+    const avgOrder = Math.round(insights.total_revenue / totalP);
 
     const totalPay = Math.max(insights.payment_split.PREPAID + insights.payment_split.COD, 1);
     const prepaidPct = Math.round((insights.payment_split.PREPAID / totalPay) * 100);
-    const codVal = insights.payment_split.COD_VAL || 0;
+    const codPct = 100 - prepaidPct;
+    const codCash = insights.payment_split.COD_VAL || 0;
 
     const totalFragile = insights.regions.reduce((s, r) => s + (r.fragile_count || 0), 0);
-    const totalExceptions = insights.regions.reduce((s, r) => s + (r.exception_count || 0), 0);
-    const autoSortPct = Math.max(0, Math.round(((insights.total_parcels - totalExceptions) / totalP) * 100));
+    const fragilePct = Math.round((totalFragile / totalP) * 100);
 
+    // Aggregate Zones for Donut Chart
     const zoneMap: Record<
       string,
-      { zone: string; count: number; revenue: number; fragile: number; exceptions: number; topArea: string; topAreaCnt: number }
+      { zone: string; count: number; revenue: number; fragile: number; topArea: string; topAreaCnt: number }
     > = {};
     for (const r of insights.regions) {
       const z = r.zone || 'Other';
-      if (!zoneMap[z]) {
-        zoneMap[z] = { zone: z, count: 0, revenue: 0, fragile: 0, exceptions: 0, topArea: r.locality, topAreaCnt: 0 };
-      }
+      if (!zoneMap[z]) zoneMap[z] = { zone: z, count: 0, revenue: 0, fragile: 0, topArea: r.locality, topAreaCnt: 0 };
       zoneMap[z].count += r.count;
       zoneMap[z].revenue += r.revenue;
       zoneMap[z].fragile += r.fragile_count || 0;
-      zoneMap[z].exceptions += r.exception_count || 0;
       if (r.count > zoneMap[z].topAreaCnt) {
         zoneMap[z].topArea = r.locality;
         zoneMap[z].topAreaCnt = r.count;
       }
     }
-    const zones = Object.values(zoneMap).sort((a, b) => b.revenue - a.revenue);
+    const zones = Object.values(zoneMap).sort((a, b) => b.count - a.count);
     const topZone = zones[0];
-    const topZoneRevShare = topZone ? Math.round((topZone.revenue / totalRev) * 100) : 0;
+    const topCategory = insights.categories[0];
+    const topSku = insights.top_skus[0];
+    const topCarrier = insights.companies[0];
 
-    // Build concrete, data-backed executive recommendations
-    const recommendations: Array<{ tag: string; title: string; detail: string; tone: 'sky' | 'amber' | 'emerald' | 'violet' }> = [];
+    // Real-World Business Actions (Plain English, Zero Tech Jargon)
+    const actions: Array<{ icon: typeof Truck; title: string; detail: string; badge: string; tone: string }> = [];
     if (topZone) {
-      recommendations.push({
-        tag: 'FLEET & DISPATCH',
-        title: `Prioritize ${topZone.zone} (${topZoneRevShare}% of Hub GMV)`,
-        detail: `${topZone.topArea} leads ${topZone.zone} with ₹${topZone.revenue.toLocaleString()} across ${topZone.count} parcels. Assign an extra express van to ${ZONE_STYLE[topZone.zone]?.crate || topZone.zone} during peak dispatch.`,
-        tone: 'sky',
+      const share = Math.round((topZone.count / totalP) * 100);
+      actions.push({
+        icon: Truck,
+        badge: 'Delivery Fleet',
+        title: `Send Extra Vans to ${ZONE_META[topZone.zone]?.label || topZone.zone}`,
+        detail: `${share}% of all orders (${topZone.count} parcels, ₹${topZone.revenue.toLocaleString()}) are going to ${topZone.zone}, led by ${topZone.topArea}.`,
+        tone: 'bg-sky-50 text-sky-700 border-sky-200',
       });
     }
-    if (totalFragile > 0) {
-      const fragilePct = Math.round((totalFragile / totalP) * 100);
-      recommendations.push({
-        tag: 'FRAGILE STAFFING',
-        title: `${fragilePct}% Fragile Load Routed to Manual Lane M`,
-        detail: `${totalFragile} delicate parcels (Glassware, Electronics, Serums) bypassed high-speed diverters. Keep ${fragilePct >= 15 ? '2 handlers' : '1 dedicated handler'} stationed at Manual Lane M.`,
-        tone: 'amber',
+    if (topCategory || totalFragile > 0) {
+      actions.push({
+        icon: ShieldAlert,
+        badge: 'Warehouse Staffing',
+        title: `${fragilePct}% Fragile Orders Need Careful Handling`,
+        detail: `${totalFragile} delicate items (${topCategory ? `mostly ${topCategory.category}` : 'glassware/electronics'}) require manual pickup so nothing breaks.`,
+        tone: 'bg-amber-50 text-amber-700 border-amber-200',
       });
     }
-    if (insights.companies.length > 0) {
-      const topCarrier = insights.companies[0];
-      const share = Math.round((topCarrier.count / totalP) * 100);
-      recommendations.push({
-        tag: 'CARRIER MIX',
-        title: `${topCarrier.company} Drives ${share}% of Shift Volume`,
-        detail: `₹${topCarrier.revenue.toLocaleString()} shipped via ${topCarrier.company}. ${100 - prepaidPct}% of overall hub orders are COD (₹${codVal.toLocaleString()} cash reconciliation required).`,
-        tone: 'emerald',
-      });
-    }
-    if (insights.ml_recovered_total > 0 || totalExceptions > 0) {
-      recommendations.push({
-        tag: 'AUTOMATION ROI',
-        title: `${insights.ml_recovered_total} Damaged Labels Auto-Rescued`,
-        detail: `Self-learning OCR kept ${insights.ml_recovered_total} scuffed labels out of Exception Crate X, maintaining a ${autoSortPct}% automated sortation rate.`,
-        tone: 'violet',
+    if (topSku || topCarrier) {
+      actions.push({
+        icon: ShoppingBag,
+        badge: 'Sales & Cash Flow',
+        title: topSku ? `Top Seller: ${topSku.product_name}` : 'Cash & Partner Mix',
+        detail: `${topSku ? `${topSku.count} units sold (₹${topSku.revenue.toLocaleString()}). ` : ''}${codPct}% of orders are Cash-on-Delivery (₹${codCash.toLocaleString()} to collect).`,
+        tone: 'bg-emerald-50 text-emerald-700 border-emerald-200',
       });
     }
 
     return {
-      aov,
+      totalP,
+      totalRev,
+      avgOrder,
       prepaidPct,
-      codVal,
+      codPct,
+      codCash,
       totalFragile,
-      totalExceptions,
-      autoSortPct,
+      fragilePct,
       zones,
       topZone,
-      topZoneRevShare,
-      recommendations,
+      topCategory,
+      topCarrier,
+      actions,
     };
   }, [insights]);
 
-  const filteredRegions = useMemo(() => {
+  const visibleRegions = useMemo(() => {
     if (!insights?.regions) return [];
-    if (zoneFilter === 'ALL') return insights.regions;
-    return insights.regions.filter((r) => r.zone === zoneFilter);
-  }, [insights, zoneFilter]);
+    const list = selectedZone === 'ALL' ? insights.regions : insights.regions.filter((r) => r.zone === selectedZone);
+    return list.slice(0, 8);
+  }, [insights, selectedZone]);
 
-  const selectedRegion = useMemo(() => {
-    if (!filteredRegions.length) return null;
-    return filteredRegions.find((r) => r.pin === selectedPin) || filteredRegions[0];
-  }, [filteredRegions, selectedPin]);
-
-  if (!insights || !analytics) {
+  if (!insights || !data) {
     return (
       <div className="rounded-2xl bg-white border border-slate-200 p-8 text-center text-sm text-slate-500">
-        Loading business intelligence &amp; delivery zone insights...
+        Loading customer &amp; sales insights...
       </div>
     );
   }
 
+  // SVG Donut Calculations for Bengaluru Zone Share
+  const radius = 44;
+  const circ = 2 * Math.PI * radius;
+  let offsetAcc = 0;
+  const zoneSlices = data.zones.map((z) => {
+    const frac = z.count / data.totalP;
+    const len = frac * circ;
+    const slice = {
+      ...z,
+      len,
+      offset: -offsetAcc,
+      pct: Math.round(frac * 100),
+      stroke: ZONE_META[z.zone]?.stroke || '#64748b',
+    };
+    offsetAcc += len;
+    return slice;
+  });
+
   const maxCat = Math.max(...(insights.categories.map((c) => c.count) || [1]), 1);
-  const maxReg = Math.max(...(filteredRegions.map((r) => r.count) || [1]), 1);
-  const maxComp = Math.max(...(insights.companies.map((c) => c.count) || [1]), 1);
+  const maxReg = Math.max(...(visibleRegions.map((r) => r.count) || [1]), 1);
 
   return (
     <div className="space-y-5">
-      {/* Header + Clean Sub-Tab Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">Business Intelligence</h1>
-          <p className="text-xs text-slate-500">
-            Actionable hub demand, revenue concentration, fragile staffing, and carrier mix extracted from scanned labels
-          </p>
-        </div>
-        <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 text-xs font-medium">
-          {[
-            { id: 'strategy' as const, label: 'Strategic Insights' },
-            { id: 'zones' as const, label: 'Zone & PIN Explorer' },
-            { id: 'catalog' as const, label: 'Products & Carriers' },
-          ].map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setSubTab(t.id)}
-              className={`rounded-lg px-3 py-1.5 transition ${
-                subTab === t.id ? 'bg-white text-slate-900 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+      <div>
+        <h1 className="text-xl font-semibold tracking-tight text-slate-900">Business Insights</h1>
+        <p className="text-xs text-slate-500">
+          Clear customer demand, top-selling products, and delivery fleet recommendations from scanned parcel labels
+        </p>
       </div>
 
-      {/* 4 Clean Executive KPIs */}
+      {/* 4 Clean Visual KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl bg-white border border-slate-200 p-4">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Gross Value &amp; AOV</span>
-            <IndianRupee className="h-4 w-4 text-emerald-500" />
+        <div className="rounded-2xl bg-white border border-slate-200 p-4 flex items-center gap-3.5">
+          <div className="h-11 w-11 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center shrink-0">
+            <Package className="h-5 w-5 text-sky-600" />
           </div>
-          <div className="text-2xl font-bold text-slate-900 mt-1">₹{insights.total_revenue.toLocaleString()}</div>
-          <div className="text-[11px] text-slate-500 mt-0.5">
-            Avg ₹{analytics.aov.toLocaleString()}/parcel • {analytics.prepaidPct}% Prepaid
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-white border border-slate-200 p-4">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Top Revenue Corridor</span>
-            <MapPin className="h-4 w-4 text-sky-500" />
-          </div>
-          <div className="text-xl font-bold text-slate-900 mt-1 truncate">
-            {analytics.topZone ? analytics.topZone.zone : '-'}
-          </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">
-            {analytics.topZone
-              ? `${analytics.topZoneRevShare}% of GMV • Lead: ${analytics.topZone.topArea}`
-              : 'Waiting for shift data'}
+          <div className="min-w-0">
+            <div className="text-xs text-slate-500">Total Orders</div>
+            <div className="text-xl font-bold text-slate-900">{insights.total_parcels}</div>
+            <div className="text-[11px] text-slate-500 truncate">{insights.regions.length} Bengaluru areas</div>
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white border border-slate-200 p-4">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Automated Sort Rate</span>
-            <PackageCheck className="h-4 w-4 text-indigo-500" />
+        <div className="rounded-2xl bg-white border border-slate-200 p-4 flex items-center gap-3.5">
+          <div className="h-11 w-11 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center shrink-0">
+            <IndianRupee className="h-5 w-5 text-emerald-600" />
           </div>
-          <div className="text-2xl font-bold text-slate-900 mt-1">{analytics.autoSortPct}%</div>
-          <div className="text-[11px] text-slate-500 mt-0.5">
-            {insights.total_parcels} total • {analytics.totalFragile} fragile (Lane M)
+          <div className="min-w-0">
+            <div className="text-xs text-slate-500">Total Sales Value</div>
+            <div className="text-xl font-bold text-slate-900">₹{insights.total_revenue.toLocaleString()}</div>
+            <div className="text-[11px] text-slate-500 truncate">Avg ₹{data.avgOrder.toLocaleString()} per parcel</div>
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white border border-slate-200 p-4">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>ML Cost Avoidance</span>
-            <Sparkles className="h-4 w-4 text-violet-500" />
+        <div className="rounded-2xl bg-white border border-slate-200 p-4 flex items-center gap-3.5">
+          <div className="h-11 w-11 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center shrink-0">
+            <MapPin className="h-5 w-5 text-amber-600" />
           </div>
-          <div className="text-2xl font-bold text-violet-700 mt-1">{insights.ml_recovered_total}</div>
-          <div className="text-[11px] text-slate-500 mt-0.5">Damaged labels saved from Crate X</div>
+          <div className="min-w-0">
+            <div className="text-xs text-slate-500">Top Delivery Zone</div>
+            <div className="text-lg font-bold text-slate-900 truncate">{data.topZone ? data.topZone.zone : '-'}</div>
+            <div className="text-[11px] text-slate-500 truncate">
+              {data.topZone ? `Lead: ${data.topZone.topArea}` : 'No orders yet'}
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl bg-white border border-slate-200 p-4 flex items-center gap-3.5">
+          <div className="h-11 w-11 rounded-xl bg-violet-50 border border-violet-100 flex items-center justify-center shrink-0">
+            <Wallet className="h-5 w-5 text-violet-600" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs text-slate-500">Cash to Collect (COD)</div>
+            <div className="text-xl font-bold text-slate-900">₹{data.codCash.toLocaleString()}</div>
+            <div className="text-[11px] text-slate-500 truncate">{data.prepaidPct}% Prepaid • {data.codPct}% COD</div>
+          </div>
         </div>
       </div>
 
-      {/* SUB-TAB 1: STRATEGIC INSIGHTS & ZONE COMPARISON */}
-      {subTab === 'strategy' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Actionable Recommendations */}
-          <div className="lg:col-span-7 rounded-2xl bg-white border border-slate-200 p-5 space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-              <TrendingUp className="h-4 w-4 text-sky-600" /> Actionable Hub Recommendations
-            </div>
-            {analytics.recommendations.length === 0 ? (
-              <p className="text-xs text-slate-500 py-6 text-center">Run the simulator to generate live strategic insights.</p>
-            ) : (
-              <div className="space-y-3">
-                {analytics.recommendations.map((rec, i) => {
-                  const tagCls =
-                    rec.tone === 'sky'
-                      ? 'bg-sky-50 text-sky-700 border-sky-200'
-                      : rec.tone === 'amber'
-                        ? 'bg-amber-50 text-amber-700 border-amber-200'
-                        : rec.tone === 'emerald'
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : 'bg-violet-50 text-violet-700 border-violet-200';
-                  return (
-                    <div key={i} className="rounded-xl border border-slate-200 p-3.5 space-y-1 bg-slate-50/50">
-                      <span className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-bold ${tagCls}`}>
-                        {rec.tag}
-                      </span>
-                      <div className="text-sm font-semibold text-slate-900">{rec.title}</div>
-                      <p className="text-xs text-slate-600 leading-relaxed">{rec.detail}</p>
-                    </div>
-                  );
-                })}
+      {/* Real-World Business Recommendations (3 Visual Action Cards) */}
+      {data.actions.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {data.actions.map((act, idx) => {
+            const Icon = act.icon;
+            return (
+              <div key={idx} className="rounded-2xl bg-white border border-slate-200 p-4 space-y-2 shadow-2xs">
+                <div className="flex items-center justify-between">
+                  <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${act.tone}`}>
+                    <Icon className="h-3 w-3" /> {act.badge}
+                  </span>
+                </div>
+                <div className="text-sm font-semibold text-slate-900">{act.title}</div>
+                <p className="text-xs text-slate-600 leading-relaxed">{act.detail}</p>
               </div>
-            )}
-          </div>
-
-          {/* Zone-by-Zone Revenue & Risk Matrix */}
-          <div className="lg:col-span-5 rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-900">Zone Performance Comparison</h3>
-              <Layers className="h-4 w-4 text-slate-400" />
-            </div>
-            {analytics.zones.length === 0 ? (
-              <p className="text-xs text-slate-500 py-6 text-center">No zone data yet.</p>
-            ) : (
-              <div className="space-y-3.5">
-                {analytics.zones.map((z) => {
-                  const st = ZONE_STYLE[z.zone] || { badge: 'bg-slate-100 text-slate-700 border-slate-200', bar: 'bg-slate-600', crate: 'Zone' };
-                  const revPct = Math.round((z.revenue / Math.max(insights.total_revenue, 1)) * 100);
-                  return (
-                    <div key={z.zone} className="rounded-xl border border-slate-200 p-3 space-y-2">
-                      <div className="flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-2">
-                          <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${st.badge}`}>{z.zone}</span>
-                          <span className="text-slate-500 font-mono">{st.crate}</span>
-                        </div>
-                        <span className="font-semibold text-slate-900">₹{z.revenue.toLocaleString()} ({revPct}%)</span>
-                      </div>
-                      <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                        <div className={`h-full rounded-full ${st.bar}`} style={{ width: `${revPct}%` }} />
-                      </div>
-                      <div className="flex items-center justify-between text-[11px] text-slate-500">
-                        <span>{z.count} parcels • Top: <b className="text-slate-700">{z.topArea}</b></span>
-                        <span>{z.fragile} fragile • {z.exceptions} exc</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+            );
+          })}
         </div>
       )}
 
-      {/* SUB-TAB 2: CLICKABLE ZONE & PIN EXPLORER */}
-      {subTab === 'zones' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-7 rounded-2xl bg-white border border-slate-200 p-5 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-slate-900">Bengaluru PIN Demand (Click to Inspect)</h3>
-              <div className="flex flex-wrap gap-1">
-                {['ALL', 'South-A', 'East-B', 'West-C', 'North-D'].map((zf) => (
-                  <button
-                    key={zf}
-                    onClick={() => setZoneFilter(zf)}
-                    className={`rounded-lg px-2.5 py-1 text-[11px] font-medium border transition ${
-                      zoneFilter === zf ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                    }`}
-                  >
-                    {zf}
-                  </button>
+      {/* Graphical Charts Row: Bengaluru Zone Donut + Category Demand Bars */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Donut: Where Orders Are Going */}
+        <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">Where Orders Are Going</h3>
+              <p className="text-[11px] text-slate-500">Parcel share across Bengaluru delivery zones</p>
+            </div>
+            <Truck className="h-4 w-4 text-slate-400" />
+          </div>
+
+          {zoneSlices.length === 0 ? (
+            <p className="text-xs text-slate-400 py-8 text-center">Run a shift to see zone demand.</p>
+          ) : (
+            <div className="flex flex-col sm:flex-row items-center gap-6">
+              <svg viewBox="0 0 120 120" className="w-36 h-36 shrink-0 -rotate-90">
+                <circle cx="60" cy="60" r={radius} fill="none" stroke="#f1f5f9" strokeWidth="16" />
+                {zoneSlices.map((s) => (
+                  <circle
+                    key={s.zone}
+                    cx="60"
+                    cy="60"
+                    r={radius}
+                    fill="none"
+                    stroke={s.stroke}
+                    strokeWidth="16"
+                    strokeDasharray={`${s.len} ${circ}`}
+                    strokeDashoffset={s.offset}
+                  />
+                ))}
+              </svg>
+              <div className="flex-1 w-full space-y-2.5 text-xs">
+                {zoneSlices.map((s) => (
+                  <div key={s.zone} className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: s.stroke }} />
+                      <span className="font-semibold text-slate-800">{s.zone}</span>
+                      <span className="text-[11px] text-slate-400">({s.topArea})</span>
+                    </div>
+                    <span className="font-mono font-semibold text-slate-900">
+                      {s.pct}% ({s.count})
+                    </span>
+                  </div>
                 ))}
               </div>
             </div>
-
-            {filteredRegions.length === 0 ? (
-              <p className="text-xs text-slate-400 py-8 text-center">No parcels in this zone yet.</p>
-            ) : (
-              <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
-                {filteredRegions.map((r) => {
-                  const st = ZONE_STYLE[r.zone] || { badge: 'bg-slate-100 text-slate-700 border-slate-200', bar: 'bg-slate-600', crate: '' };
-                  const isSel = selectedRegion?.pin === r.pin;
-                  return (
-                    <button
-                      key={`${r.locality}-${r.pin}`}
-                      onClick={() => setSelectedPin(r.pin)}
-                      className={`w-full text-left rounded-xl p-3 border transition ${
-                        isSel ? 'bg-slate-50 border-slate-900 shadow-xs' : 'bg-white border-slate-200 hover:bg-slate-50'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between text-xs mb-1.5">
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-slate-900">{r.locality}</span>
-                          <span className="font-mono text-[11px] text-slate-500">{r.pin}</span>
-                          <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${st.badge}`}>{r.zone}</span>
-                        </div>
-                        <span className="font-semibold text-slate-900">{r.count} parcels • ₹{r.revenue.toLocaleString()}</span>
-                      </div>
-                      <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                        <div className={`h-full rounded-full ${st.bar}`} style={{ width: `${Math.round((r.count / maxReg) * 100)}%` }} />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          <div className="lg:col-span-5 rounded-2xl bg-white border border-slate-200 p-5 flex flex-col justify-between space-y-4">
-            {selectedRegion ? (
-              <>
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="rounded-full bg-sky-50 border border-sky-200 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700">
-                      {selectedRegion.zone} (Crate {selectedRegion.bin})
-                    </span>
-                    <span className="font-mono text-xs text-slate-500">PIN {selectedRegion.pin}</span>
-                  </div>
-                  <h3 className="text-lg font-bold text-slate-900 mt-2">
-                    {selectedRegion.locality} — {selectedRegion.city}
-                  </h3>
-                  <div className="grid grid-cols-2 gap-3 mt-4 text-xs">
-                    <div className="rounded-xl bg-slate-50 p-3 border border-slate-100">
-                      <div className="text-slate-500">Parcels &amp; AOV</div>
-                      <div className="text-base font-bold text-slate-900">
-                        {selectedRegion.count} • ₹{Math.round(selectedRegion.revenue / Math.max(selectedRegion.count, 1)).toLocaleString()}
-                      </div>
-                    </div>
-                    <div className="rounded-xl bg-slate-50 p-3 border border-slate-100">
-                      <div className="text-slate-500">Order Value</div>
-                      <div className="text-base font-bold text-emerald-700">₹{selectedRegion.revenue.toLocaleString()}</div>
-                    </div>
-                    <div className="rounded-xl bg-slate-50 p-3 border border-slate-100">
-                      <div className="text-slate-500">Top Category</div>
-                      <div className="text-sm font-semibold text-slate-900">{selectedRegion.top_category}</div>
-                    </div>
-                    <div className="rounded-xl bg-slate-50 p-3 border border-slate-100">
-                      <div className="text-slate-500">Fragile / Exceptions</div>
-                      <div className="text-sm font-semibold text-slate-900">
-                        {selectedRegion.fragile_count} fragile • {selectedRegion.exception_count} exc
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-xs font-semibold text-slate-700 mb-2">Category Mix in {selectedRegion.locality}</div>
-                  <div className="space-y-1.5">
-                    {Object.entries(selectedRegion.categories).map(([cat, cnt]) => (
-                      <div key={cat} className="flex items-center justify-between text-xs">
-                        <span className="text-slate-600">{cat}</span>
-                        <span className="font-semibold text-slate-900">{cnt} orders</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </>
-            ) : (
-              <p className="text-xs text-slate-500">Select any PIN to inspect local demand.</p>
-            )}
-          </div>
+          )}
         </div>
-      )}
 
-      {/* SUB-TAB 3: PRODUCTS, CATEGORIES & CARRIER MIX */}
-      {subTab === 'catalog' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-900">Category Demand</h3>
-              <ShieldCheck className="h-4 w-4 text-slate-400" />
+        {/* Bars: What Customers Are Buying */}
+        <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">What Customers Are Buying</h3>
+              <p className="text-[11px] text-slate-500">Top product categories &amp; sales value</p>
             </div>
-            <div className="space-y-2.5">
-              {insights.categories.map((c) => (
-                <div key={c.category} className="space-y-1">
-                  <div className="flex justify-between text-xs">
-                    <span className="font-medium text-slate-800">{c.category}</span>
-                    <span className="text-slate-500">
-                      {c.count} • ₹{c.revenue.toLocaleString()}
+            <ShoppingBag className="h-4 w-4 text-slate-400" />
+          </div>
+
+          {insights.categories.length === 0 ? (
+            <p className="text-xs text-slate-400 py-8 text-center">No product categories scanned yet.</p>
+          ) : (
+            <div className="space-y-3">
+              {insights.categories.slice(0, 5).map((c) => {
+                const w = Math.round((c.count / maxCat) * 100);
+                return (
+                  <div key={c.category} className="space-y-1">
+                    <div className="flex justify-between text-xs">
+                      <span className="font-medium text-slate-800">
+                        {c.category}
+                        {c.fragile_count > 0 && (
+                          <span className="ml-2 rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] text-amber-700">
+                            {c.fragile_count} fragile
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-slate-600 font-medium">
+                        {c.count} orders • ₹{c.revenue.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                      <div className="h-full bg-sky-500 rounded-full" style={{ width: `${w}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Bottom Row: Top Neighborhoods & Courier Partners */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-7 rounded-2xl bg-white border border-slate-200 p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">Busiest Bengaluru Neighborhoods</h3>
+              <p className="text-[11px] text-slate-500">Filter by delivery zone to spot local demand</p>
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {['ALL', 'South-A', 'East-B', 'West-C', 'North-D'].map((zf) => (
+                <button
+                  key={zf}
+                  onClick={() => setSelectedZone(zf)}
+                  className={`rounded-lg px-2 py-1 text-[11px] font-medium border transition ${
+                    selectedZone === zf ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  {zf}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            {visibleRegions.map((r) => {
+              const st = ZONE_META[r.zone]?.bar || 'bg-slate-600';
+              return (
+                <div key={`${r.locality}-${r.pin}`} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-slate-800">
+                      {r.locality} <span className="text-slate-400 font-mono text-[11px]">({r.pin})</span>
+                    </span>
+                    <span className="text-slate-600 font-semibold">
+                      {r.count} orders • ₹{r.revenue.toLocaleString()}
                     </span>
                   </div>
                   <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                    <div className="h-full bg-sky-500 rounded-full" style={{ width: `${Math.round((c.count / maxCat) * 100)}%` }} />
+                    <div className={`h-full rounded-full ${st}`} style={{ width: `${Math.round((r.count / maxReg) * 100)}%` }} />
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-900">Top Shipped SKUs</h3>
-              <Building2 className="h-4 w-4 text-slate-400" />
-            </div>
-            <div className="divide-y divide-slate-100 text-xs">
-              {insights.top_skus.slice(0, 7).map((s) => (
-                <div key={s.sku} className="py-2 flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="font-medium text-slate-900 truncate">{s.product_name}</div>
-                    <div className="text-[11px] text-slate-500">{s.sku} • {s.category}</div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <div className="font-semibold text-slate-900">{s.count}×</div>
-                    <div className="text-[11px] text-emerald-700">₹{s.revenue.toLocaleString()}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-900">Carrier Volume &amp; Value</h3>
-              <Truck className="h-4 w-4 text-slate-400" />
-            </div>
-            {insights.companies.length === 0 ? (
-              <div className="flex items-center gap-2 text-xs text-slate-400 py-6">
-                <AlertCircle className="h-4 w-4" /> No carrier data yet.
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {insights.companies.map((c) => (
-                  <div key={c.company} className="space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span className="font-medium text-slate-800">{c.company}</span>
-                      <span className="text-slate-600">{c.count} • ₹{c.revenue.toLocaleString()}</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                      <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${Math.round((c.count / maxComp) * 100)}%` }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+              );
+            })}
           </div>
         </div>
-      )}
+
+        <div className="lg:col-span-5 rounded-2xl bg-white border border-slate-200 p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">Courier Partners &amp; Payment Split</h3>
+              <p className="text-[11px] text-slate-500">Which carriers bring the most volume</p>
+            </div>
+            <Users className="h-4 w-4 text-slate-400" />
+          </div>
+
+          {/* Prepaid vs COD Visual Bar */}
+          <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1.5">
+            <div className="flex justify-between text-xs font-medium">
+              <span className="text-emerald-700">Prepaid {data.prepaidPct}%</span>
+              <span className="text-amber-700">COD {data.codPct}%</span>
+            </div>
+            <div className="h-2.5 rounded-full bg-amber-400 overflow-hidden flex">
+              <div className="h-full bg-emerald-500" style={{ width: `${data.prepaidPct}%` }} />
+            </div>
+          </div>
+
+          <div className="divide-y divide-slate-100 text-xs">
+            {insights.companies.slice(0, 5).map((c) => (
+              <div key={c.company} className="py-2 flex items-center justify-between">
+                <span className="font-medium text-slate-800">{c.company}</span>
+                <span className="text-slate-600 font-semibold">
+                  {c.count} parcels • ₹{c.revenue.toLocaleString()}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
