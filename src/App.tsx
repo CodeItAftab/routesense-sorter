@@ -121,6 +121,9 @@ export function App() {
     return () => clearInterval(timer);
   }, [session, refreshAll, refreshSettings]);
 
+  const refreshAllRef = useRef(refreshAll);
+  refreshAllRef.current = refreshAll;
+
   useEffect(() => {
     if (!session || !WS_URL) return;
     const ws = new WebSocket(WS_URL);
@@ -154,14 +157,14 @@ export function App() {
       if (throttle) return;
       throttle = setTimeout(() => {
         throttle = null;
-        refreshAll();
+        refreshAllRef.current();
       }, 650);
     };
     return () => {
       if (throttle) clearTimeout(throttle);
       ws.close();
     };
-  }, [session, refreshAll]);
+  }, [session, pushToast]);
 
   // Optimistic Empty Crate
   const handleEmptyBin = async (binCode: string) => {
@@ -264,7 +267,7 @@ export function App() {
       group: 'Operations',
       items: [
         { id: 'insights', label: 'Business Insights', icon: Globe },
-        { id: 'ml', label: 'Self-Learning ML', icon: Brain },
+        { id: 'ml', label: 'Smart Recovery', icon: Brain },
         { id: 'alerts', label: 'Alerts', icon: ShieldAlert, badge: openAlertsCount || undefined },
         { id: 'machine', label: 'Machine Health', icon: Cpu, managerOnly: true },
         { id: 'reports', label: 'Reports', icon: BarChart3, managerOnly: true },
