@@ -8,6 +8,8 @@ interface Props {
   role: UserRole;
   token: string;
   stationId: string;
+  binFilter: string;
+  onBinFilterChange: (bin: string) => void;
   onInspect: (parcel: ParcelRecord) => void;
 }
 
@@ -20,9 +22,8 @@ const BIN_BADGE: Record<string, string> = {
   X: 'bg-rose-50 text-rose-700 border-rose-200',
 };
 
-export function ParcelsView({ parcels, role, token, stationId, onInspect }: Props) {
+export function ParcelsView({ parcels, role, token, stationId, binFilter, onBinFilterChange, onInspect }: Props) {
   const [q, setQ] = useState('');
-  const [binFilter, setBinFilter] = useState('');
 
   const filtered = parcels.filter((p) => {
     if (binFilter && p.decided_bin !== binFilter) return false;
@@ -71,7 +72,7 @@ export function ParcelsView({ parcels, role, token, stationId, onInspect }: Prop
           </div>
           <select
             value={binFilter}
-            onChange={(e) => setBinFilter(e.target.value)}
+            onChange={(e) => onBinFilterChange(e.target.value)}
             className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"
           >
             <option value="">All Crates</option>

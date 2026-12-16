@@ -34,6 +34,7 @@ export function App() {
   const [session, setSession] = useState<AuthSession | null>(() => loadSession());
   const [stationId] = useState('SIM1');
   const [tab, setTab] = useState<Tab>('overview');
+  const [parcelBinFilter, setParcelBinFilter] = useState<string>('');
   const [summary, setSummary] = useState<SummaryResponse | null>(null);
   const [parcels, setParcels] = useState<ParcelRecord[]>([]);
   const [exceptions, setExceptions] = useState<ParcelRecord[]>([]);
@@ -419,16 +420,32 @@ export function App() {
               onEmptyBin={handleEmptyBin}
               onInspect={setInspected}
               onOpenAlerts={() => setTab('alerts')}
+              onOpenExceptions={() => setTab('exceptions')}
+              onSelectBin={(bin) => {
+                setParcelBinFilter(bin);
+                setTab('parcels');
+              }}
               cmdBusy={cmdBusy}
             />
           )}
-          {tab === 'crates' && <CratesView bins={summary?.bins || []} onEmptyBin={handleEmptyBin} />}
+          {tab === 'crates' && (
+            <CratesView
+              bins={summary?.bins || []}
+              onEmptyBin={handleEmptyBin}
+              onSelectBin={(bin) => {
+                setParcelBinFilter(bin);
+                setTab('parcels');
+              }}
+            />
+          )}
           {tab === 'parcels' && (
             <ParcelsView
               parcels={parcels}
               role={session.role}
               token={session.idToken}
               stationId={stationId}
+              binFilter={parcelBinFilter}
+              onBinFilterChange={setParcelBinFilter}
               onInspect={setInspected}
             />
           )}

@@ -1,9 +1,10 @@
-import { Layers, Trash2 } from 'lucide-react';
+import { ArrowUpRight, Layers, Trash2 } from 'lucide-react';
 import type { BinStatus } from '../types';
 
 interface Props {
   bins: BinStatus[];
   onEmptyBin: (bin: string) => void;
+  onSelectBin: (bin: string) => void;
 }
 
 const LABELS: Record<string, { name: string; zone: string; bar: string; dot: string }> = {
@@ -15,7 +16,7 @@ const LABELS: Record<string, { name: string; zone: string; bar: string; dot: str
   X: { name: 'Exception Crate X', zone: 'Unreadable / Unknown PIN / Mismatch (Auto-stops at 100%)', bar: 'bg-rose-500', dot: 'bg-rose-500' },
 };
 
-export function CratesView({ bins, onEmptyBin }: Props) {
+export function CratesView({ bins, onEmptyBin, onSelectBin }: Props) {
   const ordered = bins.length
     ? bins
     : ['A', 'B', 'C', 'D', 'M', 'X'].map((code) => ({ bin: code, count: 0, capacity: 25 }));
@@ -99,12 +100,20 @@ export function CratesView({ bins, onEmptyBin }: Props) {
                         ? `Almost full (${pct}%) — Prepare swap`
                         : `${pct}% capacity`}
                 </span>
-                <button
-                  onClick={() => onEmptyBin(b.bin)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-1.5 text-xs font-medium transition"
-                >
-                  <Trash2 className="h-3.5 w-3.5" /> Empty Crate
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => onSelectBin(b.bin)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 px-3 py-1.5 text-xs font-medium transition"
+                  >
+                    View Parcels <ArrowUpRight className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    onClick={() => onEmptyBin(b.bin)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-1.5 text-xs font-medium transition"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Empty
+                  </button>
+                </div>
               </div>
             </div>
           );

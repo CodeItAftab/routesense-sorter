@@ -20,6 +20,8 @@ interface Props {
   onEmptyBin: (bin: string) => void;
   onInspect: (parcel: ParcelRecord) => void;
   onOpenAlerts: () => void;
+  onOpenExceptions: () => void;
+  onSelectBin: (bin: string) => void;
   cmdBusy: boolean;
 }
 
@@ -32,7 +34,17 @@ const ZONE_INFO: Record<string, { name: string; area: string; bar: string; pill:
   X: { name: 'Except X', area: 'Human Review', bar: '#f43f5e', pill: 'bg-rose-50 text-rose-700 border-rose-200' },
 };
 
-export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOpenAlerts, cmdBusy }: Props) {
+export function OverviewView({
+  summary,
+  role,
+  onCmd,
+  onEmptyBin,
+  onInspect,
+  onOpenAlerts,
+  onOpenExceptions,
+  onSelectBin,
+  cmdBusy,
+}: Props) {
   if (!summary) return <DashboardSkeleton />;
 
   const { station, bins, kpis, recent_parcels, open_alerts } = summary;
@@ -42,12 +54,14 @@ export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOp
     : ['A', 'B', 'C', 'D', 'M', 'X'].map((code) => ({ bin: code, count: 0, capacity: 25 }));
 
   const running = Boolean(station.online && station.belt?.running && !station.estop);
+  const speedMps = running ? Number(latest?.belt_speed_mps ?? 0.12) : 0;
   const fullAlerts = open_alerts.filter((a) => a.code === 'BIN_FULL');
   const maxBinCount = Math.max(10, ...orderedBins.map((b) => b.count));
 
-  const totalVision = Math.max(kpis.parcels_today, 1);
-  const qrPct = Math.round((kpis.qr_count / totalVision) * 100);
-  const ocrPct = Math.round((kpis.ocr_count / totalVision) * 100);
+  const autoCount = orderedBins
+    .filter((b) => ['A', 'B', 'C', 'D'].includes(b.bin))
+    .reduce((s, b) => s + (b.count || 0), 0);
+  const manualCount = orderedBins.find((b) => b.bin === 'M')?.count ?? 0;
 
   return (
     <div className="space-y-6">
@@ -131,7 +145,7 @@ export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOp
         </div>
       </div>
 
-      {/* 4 Clean Executive KPI Cards */}
+      {/* 4 Clean Executive KPI Cards (Real Counts & Operational Status — No Fluff) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-xl bg-white border border-slate-200/80 p-5 shadow-2xs">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
@@ -141,23 +155,28 @@ export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOp
           <div className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 font-mono-num">
             {kpis.parcels_today}
           </div>
-          <div className="mt-1.5 text-xs text-slate-500">Current shift volume</div>
+          <div className="mt-1.5 text-xs text-slate-500">
+            {running ? `Belt running at ${speedMps.toFixed(2)} m/s` : 'Belt idle / paused'}
+          </div>
         </div>
 
         <div className="rounded-xl bg-white border border-slate-200/80 p-5 shadow-2xs">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Auto-Sort Success</span>
+            <span>Auto-Sorted vs Fragile</span>
             <CheckCircle2 className="h-4 w-4 text-emerald-500" />
           </div>
           <div className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 font-mono-num">
-            {kpis.sorted_correctly_pct}%
+            {autoCount}
           </div>
           <div className="mt-1.5 text-xs text-slate-500">
-            QR {qrPct}% • RapidOCR {ocrPct}%
+            Zones A–D • {manualCount} in Manual Lane M
           </div>
         </div>
 
-        <div className="rounded-xl bg-white border border-slate-200/80 p-5 shadow-2xs">
+        <button
+          onClick={onOpenExceptions}
+          className="text-left rounded-xl bg-white border border-slate-200/80 hover:border-slate-300 p-5 shadow-2xs transition"
+        >
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Exceptions Pending</span>
             <AlertTriangle className={`h-4 w-4 ${kpis.open_exceptions > 0 ? 'text-rose-500' : 'text-slate-400'}`} />
@@ -165,8 +184,8 @@ export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOp
           <div className={`mt-3 text-3xl font-semibold tracking-tight font-mono-num ${kpis.open_exceptions > 0 ? 'text-rose-600' : 'text-slate-900'}`}>
             {kpis.open_exceptions}
           </div>
-          <div className="mt-1.5 text-xs text-slate-500">{kpis.exception_rate_pct}% of total volume</div>
-        </div>
+          <div className="mt-1.5 text-xs text-slate-500">Click to review &amp; resolve in Crate X</div>
+        </button>
 
         <div className="rounded-xl bg-white border border-slate-200/80 p-5 shadow-2xs">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
@@ -176,7 +195,9 @@ export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOp
           <div className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 font-mono-num">
             {kpis.mean_decision_ms} <span className="text-base font-normal text-slate-400">ms</span>
           </div>
-          <div className="mt-1.5 text-xs text-slate-500">End-to-end label decision</div>
+          <div className="mt-1.5 text-xs text-slate-500">
+            {station.online ? `ESP32 Online • ${station.wifi_rssi ?? -60} dBm` : 'Station Offline'}
+          </div>
         </div>
       </div>
 
@@ -187,12 +208,12 @@ export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOp
           <div className="flex items-center justify-between mb-5">
             <div>
               <h2 className="text-sm font-semibold text-slate-900">Zone Throughput &amp; Crate Capacity</h2>
-              <p className="text-xs text-slate-500 mt-0.5">Live parcel count per chute (25 max for automated &amp; exception crates)</p>
+              <p className="text-xs text-slate-500 mt-0.5">Click any zone bar to open its sorted parcels</p>
             </div>
             <Activity className="h-4 w-4 text-slate-400" />
           </div>
 
-          {/* Clean Vertical Bar Chart */}
+          {/* Clean Clickable Vertical Bar Chart */}
           <div className="grid grid-cols-6 gap-3 items-end h-48 pt-4 pb-2 border-b border-slate-100">
             {orderedBins.map((b) => {
               const info = ZONE_INFO[b.bin] || { name: `Crate ${b.bin}`, area: '', bar: '#64748b', pill: '' };
@@ -204,17 +225,22 @@ export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOp
               const barColor = isFull ? '#ef4444' : info.bar;
 
               return (
-                <div key={b.bin} className="flex flex-col items-center h-full justify-end gap-1.5">
-                  <span className="text-xs font-semibold font-mono-num text-slate-700">
+                <button
+                  key={b.bin}
+                  onClick={() => onSelectBin(b.bin)}
+                  title={`View parcels in ${info.name}`}
+                  className="group flex flex-col items-center h-full justify-end gap-1.5 rounded-lg p-1 hover:bg-slate-50 transition cursor-pointer"
+                >
+                  <span className="text-xs font-semibold font-mono-num text-slate-700 group-hover:text-slate-900">
                     {isManual ? b.count : `${b.count}/${cap}`}
                   </span>
-                  <div className="w-full max-w-[44px] flex-1 flex items-end justify-center bg-slate-50 rounded-t-lg overflow-hidden">
+                  <div className="w-full max-w-[44px] flex-1 flex items-end justify-center bg-slate-100/70 rounded-t-lg overflow-hidden">
                     <div
-                      className="w-full rounded-t-lg transition-all duration-500"
+                      className="w-full rounded-t-lg transition-all duration-500 group-hover:opacity-90"
                       style={{ height: `${hPct}%`, backgroundColor: barColor }}
                     />
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -225,7 +251,12 @@ export function OverviewView({ summary, role, onCmd, onEmptyBin, onInspect, onOp
               const info = ZONE_INFO[b.bin] || { name: `Crate ${b.bin}`, area: '', bar: '#64748b', pill: '' };
               return (
                 <div key={b.bin} className="flex flex-col items-center gap-1">
-                  <div className="text-xs font-semibold text-slate-900">{info.name}</div>
+                  <button
+                    onClick={() => onSelectBin(b.bin)}
+                    className="text-xs font-semibold text-slate-900 hover:text-sky-600 transition cursor-pointer"
+                  >
+                    {info.name}
+                  </button>
                   <div className="text-[10px] text-slate-400 leading-tight hidden sm:block">{info.area}</div>
                   <button
                     onClick={() => onEmptyBin(b.bin)}
