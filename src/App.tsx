@@ -101,8 +101,12 @@ export function App() {
   const refreshSettings = useCallback(async () => {
     if (!session || session.role !== 'manager') return;
     try {
-      const setRes = await api.getSettings(session.idToken, stationId);
+      const [setRes, insRes] = await Promise.all([
+        api.getSettings(session.idToken, stationId),
+        api.getInsights(session.idToken, stationId),
+      ]);
       setSettings(setRes);
+      setInsights(insRes);
     } catch {
       // ignore background settings errors
     }
