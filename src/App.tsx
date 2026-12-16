@@ -61,7 +61,16 @@ export function App() {
     if (!session) return;
     try {
       const sumRes = await api.getSummary(session.idToken, stationId);
-      setSummary(sumRes);
+      setSummary((prev) => {
+        if (!prev) return sumRes;
+        // Preserve any fresher WS-delivered image_url or decided fields that REST hasn't returned yet
+        const prevMap = new Map(prev.recent_parcels.map((p) => [p.event_id, p]));
+        const mergedRecent = sumRes.recent_parcels.map((p) => {
+          const old = prevMap.get(p.event_id);
+          return old ? { ...p, image_url: p.image_url || old.image_url } : p;
+        });
+        return { ...sumRes, recent_parcels: mergedRecent };
+      });
       for (const a of sumRes.open_alerts || []) {
         const keyStamp = `${a.alert_key}#${a.last_seen || ''}`;
         if (!seenAlertKeysRef.current.has(keyStamp)) {
@@ -146,7 +155,14 @@ export function App() {
             const updatedRecent = exists
               ? prev.recent_parcels.map((p) => (p.event_id === incoming.event_id ? { ...p, ...incoming } : p))
               : [incoming as ParcelRecord, ...prev.recent_parcels].slice(0, 20);
-            return { ...prev, recent_parcels: updatedRecent };
+            const nextCount = !exists && msg?.type === 'parcel_arrived'
+              ? (prev.kpis.parcels_today || 0) + 1
+              : prev.kpis.parcels_today;
+            return {
+              ...prev,
+              kpis: { ...prev.kpis, parcels_today: nextCount },
+              recent_parcels: updatedRecent,
+            };
           });
         }
       } catch {

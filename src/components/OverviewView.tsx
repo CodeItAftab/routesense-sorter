@@ -48,7 +48,9 @@ export function OverviewView({
   if (!summary) return <DashboardSkeleton />;
 
   const { station, bins, kpis, recent_parcels, open_alerts } = summary;
-  const latest = recent_parcels[0];
+  const newest = recent_parcels[0];
+  const latest = recent_parcels.find((p) => Boolean(p.image_url)) || newest;
+  const inFlight = newest && latest && newest.event_id !== latest.event_id ? newest : null;
   const orderedBins: BinStatus[] = bins.length
     ? bins
     : ['A', 'B', 'C', 'D', 'M', 'X'].map((code) => ({ bin: code, count: 0, capacity: 100 }));
@@ -281,8 +283,14 @@ export function OverviewView({
         <div className="lg:col-span-5 rounded-xl bg-white border border-slate-200/80 p-5 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-3">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">Latest Scanned Parcel</h2>
-              <p className="text-xs text-slate-500 mt-0.5">Most recent camera capture &amp; routing</p>
+              <h2 className="text-sm font-semibold text-slate-900">
+                Latest Scanned Parcel {latest?.seq ? <span className="font-mono-num text-sky-600">#{latest.seq}</span> : null}
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {inFlight
+                  ? `Capturing next parcel #${inFlight.seq ?? ''}...`
+                  : 'Camera capture synced with cloud decision'}
+              </p>
             </div>
             {latest && (
               <button
@@ -394,7 +402,10 @@ export function OverviewView({
                   const info = ZONE_INFO[p.decided_bin || 'X'];
                   return (
                     <tr key={p.event_id} onClick={() => onInspect(p)} className="cursor-pointer hover:bg-slate-50 transition">
-                      <td className="py-3 pl-5 pr-4 font-mono-num font-medium text-slate-900">{p.awb || p.event_id}</td>
+                      <td className="py-3 pl-5 pr-4 font-mono-num font-medium text-slate-900">
+                        {p.seq ? <span className="text-slate-400 mr-1.5">#{p.seq}</span> : null}
+                        {p.awb || p.event_id}
+                      </td>
                       <td className="py-3 px-4 text-slate-700 truncate max-w-[220px]">{p.product_name || '—'}</td>
                       <td className="py-3 px-4 font-mono-num text-slate-700">
                         {p.pin || '—'} {p.zone ? <span className="text-slate-400">• {p.zone}</span> : ''}
