@@ -51,12 +51,11 @@ export function OverviewView({
   const latest = recent_parcels[0];
   const orderedBins: BinStatus[] = bins.length
     ? bins
-    : ['A', 'B', 'C', 'D', 'M', 'X'].map((code) => ({ bin: code, count: 0, capacity: 25 }));
+    : ['A', 'B', 'C', 'D', 'M', 'X'].map((code) => ({ bin: code, count: 0, capacity: 100 }));
 
   const running = Boolean(station.online && station.belt?.running && !station.estop);
   const speedMps = running ? Number(latest?.belt_speed_mps ?? 0.12) : 0;
   const fullAlerts = open_alerts.filter((a) => a.code === 'BIN_FULL');
-  const maxBinCount = Math.max(10, ...orderedBins.map((b) => b.count));
 
   const autoCount = orderedBins
     .filter((b) => ['A', 'B', 'C', 'D'].includes(b.bin))
@@ -205,67 +204,72 @@ export function OverviewView({
 
       {/* Main Analytics & Live Capture Row */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left 7 Cols: Graphical Zone Volume Chart & Crate Controls */}
+        {/* Left 7 Cols: Crisp Horizontal Zone Throughput & Crate Capacity Matrix */}
         <div className="lg:col-span-7 rounded-xl bg-white border border-slate-200/80 p-5 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-5">
+          <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-sm font-semibold text-slate-900">Zone Throughput &amp; Crate Capacity</h2>
-              <p className="text-xs text-slate-500 mt-0.5">Click any zone bar to open its sorted parcels</p>
+              <p className="text-xs text-slate-500 mt-0.5">Click any zone row to inspect its sorted parcels (100-parcel crate capacity)</p>
             </div>
             <Activity className="h-4 w-4 text-slate-400" />
           </div>
 
-          {/* Clean Clickable Vertical Bar Chart */}
-          <div className="grid grid-cols-6 gap-3 items-end h-48 pt-4 pb-2 border-b border-slate-100">
+          <div className="space-y-3 flex-1 flex flex-col justify-center">
             {orderedBins.map((b) => {
               const info = ZONE_INFO[b.bin] || { name: `Crate ${b.bin}`, area: '', bar: '#64748b', pill: '' };
               const isManual = b.bin === 'M';
-              const cap = b.capacity || 25;
+              const cap = b.capacity || 100;
               const pct = isManual ? 0 : Math.min(100, Math.round((b.count / cap) * 100));
-              const hPct = Math.max(6, Math.round((b.count / maxBinCount) * 100));
+              const nearFull = !isManual && pct >= 80 && pct < 100;
               const isFull = !isManual && pct >= 100;
-              const barColor = isFull ? '#ef4444' : info.bar;
+              const barColor = isFull ? '#ef4444' : nearFull ? '#f59e0b' : info.bar;
 
               return (
-                <button
+                <div
                   key={b.bin}
-                  onClick={() => onSelectBin(b.bin)}
-                  title={`View parcels in ${info.name}`}
-                  className="group flex flex-col items-center h-full justify-end gap-1.5 rounded-lg p-1 hover:bg-slate-50 transition cursor-pointer"
+                  className="group rounded-lg border border-slate-100 hover:border-slate-200 hover:bg-slate-50/80 px-3.5 py-2.5 transition flex items-center gap-3"
                 >
-                  <span className="text-xs font-semibold font-mono-num text-slate-700 group-hover:text-slate-900">
-                    {isManual ? b.count : `${b.count}/${cap}`}
-                  </span>
-                  <div className="w-full max-w-[44px] flex-1 flex items-end justify-center bg-slate-100/70 rounded-t-lg overflow-hidden">
-                    <div
-                      className="w-full rounded-t-lg transition-all duration-500 group-hover:opacity-90"
-                      style={{ height: `${hPct}%`, backgroundColor: barColor }}
-                    />
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Zone Labels & Quick Empty Actions */}
-          <div className="grid grid-cols-6 gap-3 pt-3 text-center">
-            {orderedBins.map((b) => {
-              const info = ZONE_INFO[b.bin] || { name: `Crate ${b.bin}`, area: '', bar: '#64748b', pill: '' };
-              return (
-                <div key={b.bin} className="flex flex-col items-center gap-1">
                   <button
                     onClick={() => onSelectBin(b.bin)}
-                    className="text-xs font-semibold text-slate-900 hover:text-sky-600 transition cursor-pointer"
+                    className="flex-1 min-w-0 text-left cursor-pointer space-y-1.5"
+                    title={`View parcels in ${info.name}`}
                   >
-                    {info.name}
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: barColor }} />
+                        <span className="font-semibold text-slate-900 group-hover:text-sky-700 transition">{info.name}</span>
+                        <span className="text-slate-400 truncate hidden sm:inline">• {info.area}</span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0 font-mono-num">
+                        <span className="font-semibold text-slate-900">
+                          {isManual ? `${b.count} handled` : `${b.count} / ${cap}`}
+                        </span>
+                        {!isManual && (
+                          <span className={`text-[11px] font-medium ${isFull ? 'text-rose-600' : nearFull ? 'text-amber-600' : 'text-slate-400'}`}>
+                            ({pct}%)
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {!isManual ? (
+                      <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{ width: `${Math.max(b.count > 0 ? 2 : 0, pct)}%`, backgroundColor: barColor }}
+                        />
+                      </div>
+                    ) : (
+                      <div className="h-2 w-full rounded-full bg-violet-100/70" />
+                    )}
                   </button>
-                  <div className="text-[10px] text-slate-400 leading-tight hidden sm:block">{info.area}</div>
+
                   <button
                     onClick={() => onEmptyBin(b.bin)}
-                    className="mt-1 inline-flex items-center gap-1 rounded-md border border-slate-200 hover:bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-600 transition"
+                    className="shrink-0 inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white hover:bg-slate-100 px-2.5 py-1.5 text-[11px] font-medium text-slate-600 transition"
                     title={`Empty ${info.name}`}
                   >
-                    <Trash2 className="h-2.5 w-2.5" /> Empty
+                    <Trash2 className="h-3 w-3" /> Empty
                   </button>
                 </div>
               );

@@ -19,7 +19,7 @@ const LABELS: Record<string, { name: string; zone: string; bar: string; dot: str
 export function CratesView({ bins, onEmptyBin, onSelectBin }: Props) {
   const ordered = bins.length
     ? bins
-    : ['A', 'B', 'C', 'D', 'M', 'X'].map((code) => ({ bin: code, count: 0, capacity: 25 }));
+    : ['A', 'B', 'C', 'D', 'M', 'X'].map((code) => ({ bin: code, count: 0, capacity: 100 }));
 
   const totalSorted = ordered.reduce((s, b) => s + (b.count || 0), 0);
 
@@ -41,7 +41,7 @@ export function CratesView({ bins, onEmptyBin, onSelectBin }: Props) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {ordered.map((b) => {
           const isManual = b.bin === 'M';
-          const cap = b.capacity || 25;
+          const cap = b.capacity || 100;
           const pct = isManual ? 0 : Math.min(100, Math.round((b.count / cap) * 100));
           const info = LABELS[b.bin] || { name: `Crate ${b.bin}`, zone: '', bar: 'bg-slate-600', dot: 'bg-slate-600' };
           const nearFull = !isManual && pct >= 80 && pct < 100;
