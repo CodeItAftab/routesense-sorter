@@ -207,7 +207,23 @@ export function App() {
   const handleCmd = async (action: 'start' | 'stop' | 'reset_counts') => {
     if (!session) return;
     setCmdBusy(true);
-    if (action === 'reset_counts') {
+    if (action === 'start' || action === 'stop') {
+      setSummary((prev) =>
+        prev
+          ? {
+              ...prev,
+              station: {
+                ...prev.station,
+                state: action === 'start' ? 'RUNNING' : 'STOPPED',
+                belt: {
+                  ...(prev.station.belt || {}),
+                  running: action === 'start',
+                },
+              },
+            }
+          : prev
+      );
+    } else if (action === 'reset_counts') {
       setSummary((prev) =>
         prev
           ? {
