@@ -273,16 +273,16 @@ export function App() {
   ];
 
   return (
-    <div className="h-screen overflow-hidden bg-slate-50 flex">
+    <div className="h-screen overflow-hidden bg-[#F8FAFC] flex text-slate-900">
       {/* Precision Fixed Sidebar */}
-      <aside className="w-60 h-screen overflow-y-auto bg-slate-950 text-slate-300 flex flex-col shrink-0 border-r border-slate-800">
-        <div className="px-5 py-5 flex items-center gap-3 border-b border-slate-800/80">
-          <div className="h-8 w-8 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-bold">
+      <aside className="w-60 h-screen overflow-y-auto bg-[#0B1120] text-slate-300 flex flex-col shrink-0 border-r border-slate-800/80">
+        <div className="px-5 py-4 flex items-center gap-3 border-b border-slate-800/80">
+          <div className="h-8 w-8 rounded-lg bg-sky-500 text-white flex items-center justify-center font-bold shadow-sm">
             <Box className="h-4 w-4" />
           </div>
           <div>
-            <div className="text-sm font-semibold text-white tracking-tight">RouteSense v3</div>
-            <div className="text-[11px] text-slate-400">Dual Vision + Self-Learning ML</div>
+            <div className="text-sm font-semibold text-white tracking-tight">RouteSense</div>
+            <div className="text-[11px] text-slate-400">Hub Sortation OS • v3</div>
           </div>
         </div>
 
@@ -361,9 +361,49 @@ export function App() {
         </div>
       </aside>
 
-      {/* Main Content (Independent Scroll Container) */}
+      {/* Main Content (Independent Scroll Container + Sticky Top Bar) */}
       <div className="flex-1 h-screen overflow-y-auto flex flex-col min-w-0">
-        <main className="p-4 sm:p-5 max-w-7xl w-full mx-auto">
+        <header className="sticky top-0 z-20 h-14 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-5 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2.5 text-xs">
+            <span className="font-semibold text-slate-900">Station {stationId}</span>
+            <span className="text-slate-300">/</span>
+            <span className="text-slate-500 capitalize">{tab === 'overview' ? 'Live Station' : tab}</span>
+          </div>
+          <div className="flex items-center gap-2.5 text-xs">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+                summary?.station.online && summary?.station.belt?.running
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : summary?.station.online
+                    ? 'bg-amber-50 text-amber-700 border-amber-200'
+                    : 'bg-slate-100 text-slate-600 border-slate-200'
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  summary?.station.online && summary?.station.belt?.running
+                    ? 'bg-emerald-500 animate-pulse'
+                    : summary?.station.online
+                      ? 'bg-amber-500'
+                      : 'bg-slate-400'
+                }`}
+              />
+              {summary?.station.online && summary?.station.belt?.running
+                ? 'Belt Running'
+                : summary?.station.online
+                  ? 'Belt Paused'
+                  : 'Hardware Offline'}
+            </span>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+                wsConnected ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-slate-100 text-slate-600 border-slate-200'
+              }`}
+            >
+              {wsConnected ? 'Real-Time Sync' : 'Polling'}
+            </span>
+          </div>
+        </header>
+        <main className="p-5 max-w-[1400px] w-full mx-auto">
           {error && (
             <div className="mb-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700">
               <AlertTriangle className="h-4 w-4 shrink-0" />
