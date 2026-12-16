@@ -112,7 +112,7 @@ export function App() {
     if (!session) return;
     refreshAll();
     refreshSettings();
-    const timer = setInterval(refreshAll, 3000);
+    const timer = setInterval(refreshAll, 2000);
     return () => clearInterval(timer);
   }, [session, refreshAll, refreshSettings]);
 
@@ -134,17 +134,16 @@ export function App() {
           seenAlertKeysRef.current.add(`${al.alert_key}#${al.last_seen || ''}`);
           pushToast(al);
         }
-        if (msg?.type === 'parcel_photo' && msg?.data?.event_id && msg?.data?.image_url) {
-          setSummary((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  recent_parcels: prev.recent_parcels.map((p) =>
-                    p.event_id === msg.data.event_id ? { ...p, image_url: msg.data.image_url } : p
-                  ),
-                }
-              : prev
-          );
+        if ((msg?.type === 'parcel_arrived' || msg?.type === 'parcel_decided' || msg?.type === 'parcel_photo') && msg?.data?.event_id) {
+          const incoming = msg.data as Partial<ParcelRecord> & { event_id: string };
+          setSummary((prev) => {
+            if (!prev) return prev;
+            const exists = prev.recent_parcels.some((p) => p.event_id === incoming.event_id);
+            const updatedRecent = exists
+              ? prev.recent_parcels.map((p) => (p.event_id === incoming.event_id ? { ...p, ...incoming } : p))
+              : [incoming as ParcelRecord, ...prev.recent_parcels].slice(0, 20);
+            return { ...prev, recent_parcels: updatedRecent };
+          });
         }
       } catch {
         // ignore non-JSON WS frames
@@ -153,7 +152,7 @@ export function App() {
       throttle = setTimeout(() => {
         throttle = null;
         refreshAllRef.current();
-      }, 650);
+      }, 150);
     };
     return () => {
       if (throttle) clearTimeout(throttle);

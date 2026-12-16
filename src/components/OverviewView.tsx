@@ -120,23 +120,25 @@ export function OverviewView({
           {role === 'manager' && (
             <>
               <button
-                disabled={cmdBusy}
+                disabled={cmdBusy || running}
                 onClick={() => onCmd('start')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 text-xs font-medium transition disabled:opacity-50"
+                title={running ? 'Belt is already running' : 'Start conveyor belt'}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 text-xs font-medium transition disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Play className="h-3.5 w-3.5" /> Start Belt
               </button>
               <button
-                disabled={cmdBusy}
+                disabled={cmdBusy || !running}
                 onClick={() => onCmd('stop')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3.5 py-2 text-xs font-medium transition disabled:opacity-50"
+                title={!running ? 'Belt is already stopped' : 'Stop conveyor belt'}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3.5 py-2 text-xs font-medium transition disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Square className="h-3.5 w-3.5 text-rose-600" /> Stop
               </button>
               <button
                 disabled={cmdBusy}
                 onClick={() => onCmd('reset_counts')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3.5 py-2 text-xs font-medium transition disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3.5 py-2 text-xs font-medium transition disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <RotateCcw className="h-3.5 w-3.5" /> Reset Shift
               </button>
@@ -290,6 +292,32 @@ export function OverviewView({
 
           {latest ? (
             <div className="space-y-4">
+              {/* Live Processing Status Badge */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {(() => {
+                  const bin = latest.decided_bin;
+                  const badge = !bin
+                    ? { text: 'Analyzing Label...', cls: 'bg-amber-50 text-amber-700 border-amber-200 animate-pulse' }
+                    : bin === 'X'
+                      ? { text: `Exception • ${latest.reason_code || 'Manual Review'}`, cls: 'bg-rose-50 text-rose-700 border-rose-200' }
+                      : bin === 'M'
+                        ? { text: 'Fragile Item → Manual Lane M', cls: 'bg-violet-50 text-violet-700 border-violet-200' }
+                        : latest.ml_recovered
+                          ? { text: `ML Auto-Recovered → Zone ${bin}`, cls: 'bg-violet-50 text-violet-700 border-violet-200' }
+                          : latest.vision_method === 'ocr'
+                            ? { text: `RapidOCR Verified → Zone ${bin}`, cls: 'bg-sky-50 text-sky-700 border-sky-200' }
+                            : { text: `QR Verified → Zone ${bin}`, cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+                  return (
+                    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${badge.cls}`}>
+                      {badge.text}
+                    </span>
+                  );
+                })()}
+                {latest.decision_ms ? (
+                  <span className="font-mono-num text-[11px] text-slate-500">{latest.decision_ms} ms</span>
+                ) : null}
+              </div>
+
               <div
                 onClick={() => onInspect(latest)}
                 className="cursor-pointer rounded-lg overflow-hidden bg-slate-100 border border-slate-200 aspect-[16/10] flex items-center justify-center"
