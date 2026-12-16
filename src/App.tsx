@@ -135,49 +135,82 @@ export function App() {
 
   useEffect(() => {
     if (!session || !WS_URL) return;
-    const ws = new WebSocket(WS_URL);
+    let ws: WebSocket | null = null;
     let throttle: ReturnType<typeof setTimeout> | null = null;
-    ws.onopen = () => setWsConnected(true);
-    ws.onclose = () => setWsConnected(false);
-    ws.onerror = () => setWsConnected(false);
-    ws.onmessage = (ev) => {
-      try {
-        const msg = JSON.parse(ev.data);
-        if (msg?.type === 'alert' && msg?.data?.code) {
-          const al = msg.data as AlertRecord;
-          seenAlertKeysRef.current.add(`${al.alert_key}#${al.last_seen || ''}`);
-          pushToast(al);
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let pingTimer: ReturnType<typeof setInterval> | null = null;
+    let disposed = false;
+
+    const connect = () => {
+      if (disposed) return;
+      ws = new WebSocket(WS_URL);
+      ws.onopen = () => {
+        setWsConnected(true);
+        if (pingTimer) clearInterval(pingTimer);
+        pingTimer = setInterval(() => {
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send('ping');
+          }
+        }, 240000);
+      };
+      ws.onclose = () => {
+        setWsConnected(false);
+        if (pingTimer) {
+          clearInterval(pingTimer);
+          pingTimer = null;
         }
-        if ((msg?.type === 'parcel_arrived' || msg?.type === 'parcel_decided' || msg?.type === 'parcel_photo') && msg?.data?.event_id) {
-          const incoming = msg.data as Partial<ParcelRecord> & { event_id: string };
-          setSummary((prev) => {
-            if (!prev) return prev;
-            const exists = prev.recent_parcels.some((p) => p.event_id === incoming.event_id);
-            const updatedRecent = exists
-              ? prev.recent_parcels.map((p) => (p.event_id === incoming.event_id ? { ...p, ...incoming } : p))
-              : [incoming as ParcelRecord, ...prev.recent_parcels].slice(0, 20);
-            const nextCount = !exists && msg?.type === 'parcel_arrived'
-              ? (prev.kpis.parcels_today || 0) + 1
-              : prev.kpis.parcels_today;
-            return {
-              ...prev,
-              kpis: { ...prev.kpis, parcels_today: nextCount },
-              recent_parcels: updatedRecent,
-            };
-          });
+        if (!disposed) {
+          reconnectTimer = setTimeout(connect, 3000);
         }
-      } catch {
-        // ignore non-JSON WS frames
-      }
-      if (throttle) return;
-      throttle = setTimeout(() => {
-        throttle = null;
-        refreshAllRef.current();
-      }, 150);
+      };
+      ws.onerror = () => {
+        setWsConnected(false);
+      };
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg?.type === 'alert' && msg?.data?.code) {
+            const al = msg.data as AlertRecord;
+            seenAlertKeysRef.current.add(`${al.alert_key}#${al.last_seen || ''}`);
+            pushToast(al);
+          }
+          if ((msg?.type === 'parcel_arrived' || msg?.type === 'parcel_decided' || msg?.type === 'parcel_photo') && msg?.data?.event_id) {
+            const incoming = msg.data as Partial<ParcelRecord> & { event_id: string };
+            setSummary((prev) => {
+              if (!prev) return prev;
+              const exists = prev.recent_parcels.some((p) => p.event_id === incoming.event_id);
+              const updatedRecent = exists
+                ? prev.recent_parcels.map((p) => (p.event_id === incoming.event_id ? { ...p, ...incoming } : p))
+                : [incoming as ParcelRecord, ...prev.recent_parcels].slice(0, 20);
+              const nextCount = !exists && msg?.type === 'parcel_arrived'
+                ? (prev.kpis.parcels_today || 0) + 1
+                : prev.kpis.parcels_today;
+              return {
+                ...prev,
+                kpis: { ...prev.kpis, parcels_today: nextCount },
+                recent_parcels: updatedRecent,
+              };
+            });
+          }
+        } catch {
+          // ignore non-JSON WS frames
+        }
+        if (throttle) return;
+        throttle = setTimeout(() => {
+          throttle = null;
+          refreshAllRef.current();
+        }, 150);
+      };
     };
+
+    connect();
+
     return () => {
+      disposed = true;
       if (throttle) clearTimeout(throttle);
-      ws.close();
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (pingTimer) clearInterval(pingTimer);
+      ws?.close();
     };
   }, [session, pushToast]);
 

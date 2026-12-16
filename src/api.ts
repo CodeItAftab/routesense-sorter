@@ -8,8 +8,8 @@ import type {
   SummaryResponse,
 } from './types';
 
-export const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
-export const WS_URL = import.meta.env.VITE_WS_URL || '';
+export const API_URL = (import.meta.env.VITE_API_URL || 'https://m37unyc2dg.execute-api.ap-south-1.amazonaws.com').replace(/\/$/, '');
+export const WS_URL = import.meta.env.VITE_WS_URL || 'wss://2zkbmkf753.execute-api.ap-south-1.amazonaws.com/prod';
 
 async function request<T>(path: string, token: string, init?: RequestInit): Promise<T> {
   if (!API_URL) throw new Error('VITE_API_URL is not configured.');
