@@ -250,6 +250,22 @@ export function App() {
   const handleResolveException = async (eventId: string, pin: string, bin: string) => {
     if (!session) return;
     setExceptions((prev) => prev.filter((e) => e.event_id !== eventId));
+    setSummary((prev) =>
+      prev
+        ? {
+            ...prev,
+            kpis: {
+              ...prev.kpis,
+              open_exceptions: Math.max(0, (prev.kpis.open_exceptions || 0) - 1),
+            },
+            bins: prev.bins.map((b) => {
+              if (b.bin === 'X') return { ...b, count: Math.max(0, b.count - 1) };
+              if (b.bin === bin) return { ...b, count: b.count + 1 };
+              return b;
+            }),
+          }
+        : prev
+    );
     try {
       await api.resolveException(session.idToken, eventId, pin, bin);
       await refreshAll();
