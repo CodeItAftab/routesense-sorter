@@ -107,12 +107,14 @@ export function CratesView({ bins, onEmptyBin, onSelectBin }: Props) {
                   >
                     View Parcels <ArrowUpRight className="h-3.5 w-3.5" />
                   </button>
-                  <button
-                    onClick={() => onEmptyBin(b.bin)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-1.5 text-xs font-medium transition"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" /> Empty
-                  </button>
+                  {!isManual && (
+                    <button
+                      onClick={() => onEmptyBin(b.bin)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-1.5 text-xs font-medium transition"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Empty
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

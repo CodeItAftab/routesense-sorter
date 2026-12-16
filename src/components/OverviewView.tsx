@@ -266,13 +266,17 @@ export function OverviewView({
                     )}
                   </button>
 
-                  <button
-                    onClick={() => onEmptyBin(b.bin)}
-                    className="shrink-0 inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white hover:bg-slate-100 px-2.5 py-1.5 text-[11px] font-medium text-slate-600 transition"
-                    title={`Empty ${info.name}`}
-                  >
-                    <Trash2 className="h-3 w-3" /> Empty
-                  </button>
+                  {!isManual ? (
+                    <button
+                      onClick={() => onEmptyBin(b.bin)}
+                      className="shrink-0 inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white hover:bg-slate-100 px-2.5 py-1.5 text-[11px] font-medium text-slate-600 transition"
+                      title={`Empty ${info.name}`}
+                    >
+                      <Trash2 className="h-3 w-3" /> Empty
+                    </button>
+                  ) : (
+                    <span className="shrink-0 text-[11px] font-medium text-violet-600 px-2">Open Lane</span>
+                  )}
                 </div>
               );
             })}
