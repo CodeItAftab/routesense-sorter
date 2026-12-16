@@ -121,17 +121,17 @@ export function OverviewView({
           {role === 'manager' && (
             <>
               <button
-                disabled={cmdBusy || running}
+                disabled={cmdBusy || running || !station.online}
                 onClick={() => onCmd('start')}
-                title={running ? 'Belt is already running' : 'Start conveyor belt'}
+                title={!station.online ? 'Hardware is offline' : running ? 'Belt is already running' : 'Start conveyor belt'}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 text-xs font-medium transition disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Play className="h-3.5 w-3.5" /> Start Belt
               </button>
               <button
-                disabled={cmdBusy || !running}
+                disabled={cmdBusy || !running || !station.online}
                 onClick={() => onCmd('stop')}
-                title={!running ? 'Belt is already stopped' : 'Stop conveyor belt'}
+                title={!station.online ? 'Hardware is offline' : !running ? 'Belt is already stopped' : 'Stop conveyor belt'}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3.5 py-2 text-xs font-medium transition disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Square className="h-3.5 w-3.5 text-rose-600" /> Stop
