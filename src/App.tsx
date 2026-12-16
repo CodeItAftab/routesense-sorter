@@ -47,6 +47,7 @@ export function App() {
   const [cmdBusy, setCmdBusy] = useState(false);
   const [toasts, setToasts] = useState<Array<AlertRecord & { toastId: string }>>([]);
   const seenAlertKeysRef = useRef<Set<string>>(new Set());
+  const resolvedIdsRef = useRef<Set<string>>(new Set());
   const failCountRef = useRef(0);
 
   const pushToast = useCallback((a: AlertRecord) => {
@@ -79,7 +80,7 @@ export function App() {
         }
       }
       if (sumRes.open_exceptions_list) {
-        setExceptions(sumRes.open_exceptions_list);
+        setExceptions(sumRes.open_exceptions_list.filter((e) => !resolvedIdsRef.current.has(e.event_id)));
       }
       if (tab === 'alerts') {
         const alRes = await api.getAlerts(session.idToken, stationId);
@@ -92,7 +93,7 @@ export function App() {
         setParcels(parRes.items);
       } else if (tab === 'exceptions') {
         const excRes = await api.getExceptions(session.idToken, stationId);
-        setExceptions(excRes.items);
+        setExceptions(excRes.items.filter((e) => !resolvedIdsRef.current.has(e.event_id)));
       } else if (tab === 'insights') {
         const insRes = await api.getInsights(session.idToken, stationId);
         setInsights(insRes);
@@ -249,6 +250,7 @@ export function App() {
   // Optimistic Exception Resolve
   const handleResolveException = async (eventId: string, pin: string, bin: string) => {
     if (!session) return;
+    resolvedIdsRef.current.add(eventId);
     setExceptions((prev) => prev.filter((e) => e.event_id !== eventId));
     setSummary((prev) =>
       prev
