@@ -92,11 +92,11 @@ export function ReportsView({ parcels }: Props) {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">Shift Analytics &amp; Operational Reports</h1>
-          <p className="text-xs text-slate-500">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Shift Analytics &amp; Operational Reports</h1>
+          <p className="text-sm text-slate-500 mt-0.5">
             Graphical sortation breakdown, vision performance, latency trends, and parcel-level shift audit log
           </p>
         </div>

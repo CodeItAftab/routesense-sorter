@@ -58,7 +58,7 @@ export function SettingsView({ settings, token, stationId, onRefresh }: Props) {
       setNewPin('');
       setNewCity('');
       setNewLoc('');
-      setMsg(`Dynamic zone & PIN ${newPin.trim()} saved — Conveyor Twin & Map updated in real time.`);
+      setMsg(`Dynamic zone & PIN ${newPin.trim()} saved — active routing table updated in real time.`);
       onRefresh();
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Failed to save PIN zone');
@@ -82,10 +82,10 @@ export function SettingsView({ settings, token, stationId, onRefresh }: Props) {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-slate-900">Manager Settings &amp; Dynamic Zone Map</h1>
-        <p className="text-xs text-slate-500">All changes apply in real time to DynamoDB, MQTT Belt Control, ML Recovery, and the Conveyor Twin</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Manager Settings &amp; Zone Routing Map</h1>
+        <p className="text-sm text-slate-500 mt-0.5">All changes apply in real time to DynamoDB, MQTT belt control, and live routing</p>
       </div>
 
       {msg && <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-xs text-emerald-700 font-medium">{msg}</div>}
@@ -93,13 +93,13 @@ export function SettingsView({ settings, token, stationId, onRefresh }: Props) {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Live Operational & Machine Settings */}
-        <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
+        <div className="rounded-xl bg-white border border-slate-200/80 p-5 shadow-2xs space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-slate-900">Real-Time Station &amp; Threshold Controls</h3>
             <button
               disabled={saving}
               onClick={saveThresholds}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 text-white px-3.5 py-1.5 text-xs font-medium hover:bg-slate-800 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 text-white px-3.5 py-1.5 text-xs font-medium hover:bg-slate-800 disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5" /> Apply Live
             </button>
@@ -165,10 +165,10 @@ export function SettingsView({ settings, token, stationId, onRefresh }: Props) {
         </div>
 
         {/* Dynamic PIN -> Zone/Crate Manager */}
-        <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
+        <div className="rounded-xl bg-white border border-slate-200/80 p-5 shadow-2xs space-y-4">
           <div>
             <h3 className="text-sm font-semibold text-slate-900">Dynamic PIN-to-Zone &amp; Crate Map</h3>
-            <p className="text-[11px] text-slate-500">Adding a new Crate (e.g., E) dynamically adds a chute on the Conveyor Twin</p>
+            <p className="text-xs text-slate-500">Add or update Bengaluru PIN codes and their assigned dispatch crates in real time</p>
           </div>
 
           <div className="grid grid-cols-6 gap-2 text-xs">

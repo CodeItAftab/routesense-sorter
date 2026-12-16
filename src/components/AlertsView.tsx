@@ -15,18 +15,18 @@ export function AlertsView({ alerts, onAck }: Props) {
   const displayed = tab === 'active' ? activeAlerts : historyAlerts;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">Station Alerts & Incident Log</h1>
-          <p className="text-xs text-slate-500">Live active alerts are separated from resolved/acknowledged alert history</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Station Alerts &amp; Incident Log</h1>
+          <p className="text-sm text-slate-500 mt-0.5">Live active alerts separated from resolved alert history</p>
         </div>
 
-        <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 text-xs font-medium">
+        <div className="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200 text-xs font-medium">
           <button
             onClick={() => setTab('active')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
-              tab === 'active' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 transition ${
+              tab === 'active' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <ShieldAlert className="h-3.5 w-3.5 text-rose-500" />
@@ -34,8 +34,8 @@ export function AlertsView({ alerts, onAck }: Props) {
           </button>
           <button
             onClick={() => setTab('history')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
-              tab === 'history' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 transition ${
+              tab === 'history' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <History className="h-3.5 w-3.5 text-slate-500" />
@@ -45,13 +45,15 @@ export function AlertsView({ alerts, onAck }: Props) {
       </div>
 
       {displayed.length === 0 ? (
-        <div className="rounded-2xl bg-white border border-slate-200 p-10 text-center">
+        <div className="rounded-xl bg-white border border-slate-200/80 p-12 text-center shadow-2xs">
           <CheckCircle2 className="h-8 w-8 text-emerald-500 mx-auto mb-2" />
-          <p className="text-sm font-medium text-slate-800">
+          <p className="text-sm font-semibold text-slate-900">
             {tab === 'active' ? 'No active alerts right now' : 'No historical alerts recorded yet'}
           </p>
           <p className="text-xs text-slate-500 mt-1">
-            {tab === 'active' ? 'All station sensors, crates, and labels are operating normally.' : 'Acknowledged and auto-cleared incidents will appear here.'}
+            {tab === 'active'
+              ? 'All station sensors, crates, and labels are operating normally.'
+              : 'Acknowledged and auto-cleared incidents will appear here.'}
           </p>
         </div>
       ) : (
@@ -62,7 +64,7 @@ export function AlertsView({ alerts, onAck }: Props) {
             return (
               <div
                 key={a.alert_key}
-                className={`rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-4 ${
+                className={`rounded-xl border p-4 shadow-2xs flex flex-wrap items-center justify-between gap-4 ${
                   !isOpen
                     ? 'bg-slate-50 border-slate-200 opacity-85'
                     : isCrit
@@ -89,7 +91,7 @@ export function AlertsView({ alerts, onAck }: Props) {
                     </div>
                     <p className="text-xs text-slate-700 mt-1">{a.message}</p>
                     <p className="text-[11px] text-slate-500 mt-1">
-                      Last seen: {a.last_seen ? new Date(a.last_seen).toLocaleString() : '-'}
+                      Last seen: {a.last_seen ? new Date(a.last_seen).toLocaleString() : '—'}
                     </p>
                   </div>
                 </div>
@@ -98,13 +100,13 @@ export function AlertsView({ alerts, onAck }: Props) {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => onAck(a.alert_key, 'ack')}
-                      className="rounded-xl bg-white border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                      className="rounded-lg bg-white border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 transition"
                     >
                       Acknowledge
                     </button>
                     <button
                       onClick={() => onAck(a.alert_key, 'clear')}
-                      className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+                      className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 transition"
                     >
                       Clear
                     </button>

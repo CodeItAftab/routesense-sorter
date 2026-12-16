@@ -169,10 +169,10 @@ export function InsightsView({ insights }: Props) {
   const maxReg = Math.max(...(visibleRegions.map((r) => r.count) || [1]), 1);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-slate-900">Business Insights</h1>
-        <p className="text-xs text-slate-500">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Business Insights</h1>
+        <p className="text-sm text-slate-500 mt-0.5">
           Clear customer demand, top-selling products, and delivery fleet recommendations from scanned parcel labels
         </p>
       </div>
