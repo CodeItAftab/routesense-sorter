@@ -15,10 +15,10 @@ interface Props {
 }
 
 const ZONE_META: Record<string, { stroke: string; bar: string; badge: string }> = {
+  'Zone-A': { stroke: '#0ea5e9', bar: 'bg-sky-500', badge: 'bg-sky-50 text-sky-700 border-sky-200' },
+  'Zone-B': { stroke: '#10b981', bar: 'bg-emerald-500', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   'South-A': { stroke: '#0ea5e9', bar: 'bg-sky-500', badge: 'bg-sky-50 text-sky-700 border-sky-200' },
   'East-B': { stroke: '#10b981', bar: 'bg-emerald-500', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  'West-C': { stroke: '#f59e0b', bar: 'bg-amber-500', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
-  'North-D': { stroke: '#8b5cf6', bar: 'bg-violet-500', badge: 'bg-violet-50 text-violet-700 border-violet-200' },
 };
 
 export function InsightsView({ insights }: Props) {
@@ -253,7 +253,7 @@ export function InsightsView({ insights }: Props) {
               <p className="text-xs text-slate-500">Filter by zone to see exact neighborhood order volume</p>
             </div>
             <div className="flex flex-wrap gap-1">
-              {['ALL', 'South-A', 'East-B', 'West-C', 'North-D'].map((zf) => (
+              {['ALL', 'Zone-A', 'Zone-B'].map((zf) => (
                 <button
                   key={zf}
                   onClick={() => setSelectedZone(zf)}

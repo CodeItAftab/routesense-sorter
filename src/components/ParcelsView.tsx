@@ -78,8 +78,6 @@ export function ParcelsView({ parcels, role, token, stationId, binFilter, onBinF
             <option value="">All Crates</option>
             <option value="A">Zone Crate A</option>
             <option value="B">Zone Crate B</option>
-            <option value="C">Zone Crate C</option>
-            <option value="D">Zone Crate D</option>
             <option value="M">Manual Lane M</option>
             <option value="X">Exception Crate X</option>
           </select>

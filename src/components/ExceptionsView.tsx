@@ -74,10 +74,8 @@ export function ExceptionsView({ exceptions, onResolve }: Props) {
                     onChange={(e) => setBins({ ...bins, [p.event_id]: e.target.value })}
                     className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700"
                   >
-                    <option value="A">Zone A (South)</option>
-                    <option value="B">Zone B (East)</option>
-                    <option value="C">Zone C (West)</option>
-                    <option value="D">Zone D (North)</option>
+                    <option value="A">Zone A (Gate A)</option>
+                    <option value="B">Zone B (Gate B)</option>
                     <option value="M">Manual M</option>
                   </select>
                   <button

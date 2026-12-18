@@ -8,18 +8,16 @@ interface Props {
 }
 
 const LABELS: Record<string, { name: string; zone: string; bar: string; dot: string }> = {
-  A: { name: 'Zone Crate A', zone: 'South-A (Koramangala, Jayanagar, MG Road, Bannerghatta)', bar: 'bg-sky-500', dot: 'bg-sky-500' },
-  B: { name: 'Zone Crate B', zone: 'East-B (Marathahalli, Indiranagar, Mahadevapura, Whitefield)', bar: 'bg-emerald-500', dot: 'bg-emerald-500' },
-  C: { name: 'Zone Crate C', zone: 'West-C (Rajajinagar, Vijayanagar, Peenya, Nagarabhavi)', bar: 'bg-amber-500', dot: 'bg-amber-500' },
-  D: { name: 'Zone Crate D', zone: 'North-D (Hebbal, Mathikere, Yelahanka, Sahakaranagar)', bar: 'bg-indigo-500', dot: 'bg-indigo-500' },
+  A: { name: 'Zone Crate A', zone: 'Zone-A (South & West Bengaluru — Gate A / Servo 1)', bar: 'bg-sky-500', dot: 'bg-sky-500' },
+  B: { name: 'Zone Crate B', zone: 'Zone-B (East & North Bengaluru — Gate B / Servo 2)', bar: 'bg-emerald-500', dot: 'bg-emerald-500' },
   M: { name: 'Manual Lane M', zone: 'Fragile & Special Handling Lane (No capacity limit)', bar: 'bg-violet-500', dot: 'bg-violet-500' },
   X: { name: 'Exception Crate X', zone: 'Unreadable / Unknown PIN / Mismatch (Auto-stops at 100%)', bar: 'bg-rose-500', dot: 'bg-rose-500' },
 };
 
 export function CratesView({ bins, onEmptyBin, onSelectBin }: Props) {
   const ordered = bins.length
-    ? bins
-    : ['A', 'B', 'C', 'D', 'M', 'X'].map((code) => ({ bin: code, count: 0, capacity: 100 }));
+    ? bins.filter((b) => ['A', 'B', 'M', 'X'].includes(b.bin))
+    : ['A', 'B', 'M', 'X'].map((code) => ({ bin: code, count: 0, capacity: 100 }));
 
   const totalSorted = ordered.reduce((s, b) => s + (b.count || 0), 0);
 

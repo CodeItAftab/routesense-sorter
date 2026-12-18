@@ -15,14 +15,12 @@ export function MachineView({ station }: Props) {
   }
 
   const ir = station.ir || {};
-  const distances = station.bin_distances_m || { IR1: 0, CAMERA: 0.3, A: 1.2, B: 2.0, C: 2.8, D: 3.6, M: 4.4, X: 5.2 };
+  const distances = station.bin_distances_m || { IR1: 0, CAMERA: 0.3, A: 1.2, B: 2.2, M: 3.2, X: 4.0 };
   const sensors = [
     { key: 'ir1', name: 'IR1 — Entry Trigger', dist: `${distances.IR1 ?? 0}m` },
-    { key: 'ir_a', name: 'IR_A — Zone A Diverter', dist: `${distances.A ?? 1.2}m` },
-    { key: 'ir_b', name: 'IR_B — Zone B Diverter', dist: `${distances.B ?? 2.0}m` },
-    { key: 'ir_c', name: 'IR_C — Zone C Diverter', dist: `${distances.C ?? 2.8}m` },
-    { key: 'ir_d', name: 'IR_D — Zone D Diverter', dist: `${distances.D ?? 3.6}m` },
-    { key: 'ir5', name: 'IR5 — Manual / Exception Catch', dist: `${distances.X ?? 5.2}m` },
+    { key: 'ir4a', name: 'IR4A — Gate A Diverter', dist: `${distances.A ?? 1.2}m` },
+    { key: 'ir4b', name: 'IR4B — Gate B Diverter', dist: `${distances.B ?? 2.2}m` },
+    { key: 'ir5', name: 'IR5 — Manual / Exception Catch', dist: `${distances.X ?? 4.0}m` },
   ];
 
   return (

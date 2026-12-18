@@ -227,10 +227,8 @@ export function ReportsView({ parcels }: Props) {
           <h3 className="text-sm font-semibold text-slate-900">Crate &amp; Zone Load Distribution</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {[
-              { label: 'Zone Crate A (South-A)', val: crateCounts.A || 0, color: 'bg-sky-500' },
-              { label: 'Zone Crate B (East-B)', val: crateCounts.B || 0, color: 'bg-emerald-500' },
-              { label: 'Zone Crate C (West-C)', val: crateCounts.C || 0, color: 'bg-amber-500' },
-              { label: 'Zone Crate D (North-D)', val: crateCounts.D || 0, color: 'bg-indigo-500' },
+              { label: 'Zone Crate A (South & West)', val: crateCounts.A || 0, color: 'bg-sky-500' },
+              { label: 'Zone Crate B (East & North)', val: crateCounts.B || 0, color: 'bg-emerald-500' },
               { label: 'Manual Lane M (Fragile)', val: crateCounts.M || 0, color: 'bg-violet-500' },
               { label: 'Exception Crate X', val: crateCounts.X || 0, color: 'bg-rose-500' },
             ].map((c) => {

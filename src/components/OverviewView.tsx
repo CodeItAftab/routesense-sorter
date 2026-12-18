@@ -26,10 +26,8 @@ interface Props {
 }
 
 const ZONE_INFO: Record<string, { name: string; area: string; bar: string; pill: string }> = {
-  A: { name: 'Zone A', area: 'South Bengaluru', bar: '#0ea5e9', pill: 'bg-sky-50 text-sky-700 border-sky-200' },
-  B: { name: 'Zone B', area: 'East Bengaluru', bar: '#10b981', pill: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  C: { name: 'Zone C', area: 'West Bengaluru', bar: '#f59e0b', pill: 'bg-amber-50 text-amber-700 border-amber-200' },
-  D: { name: 'Zone D', area: 'North Bengaluru', bar: '#6366f1', pill: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+  A: { name: 'Zone A', area: 'South & West Bengaluru', bar: '#0ea5e9', pill: 'bg-sky-50 text-sky-700 border-sky-200' },
+  B: { name: 'Zone B', area: 'East & North Bengaluru', bar: '#10b981', pill: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   M: { name: 'Manual M', area: 'Fragile Handling', bar: '#8b5cf6', pill: 'bg-violet-50 text-violet-700 border-violet-200' },
   X: { name: 'Except X', area: 'Human Review', bar: '#f43f5e', pill: 'bg-rose-50 text-rose-700 border-rose-200' },
 };
@@ -52,8 +50,8 @@ export function OverviewView({
   const latest = recent_parcels.find((p) => Boolean(p.image_url)) || newest;
   const inFlight = newest && latest && newest.event_id !== latest.event_id ? newest : null;
   const orderedBins: BinStatus[] = bins.length
-    ? bins
-    : ['A', 'B', 'C', 'D', 'M', 'X'].map((code) => ({ bin: code, count: 0, capacity: 100 }));
+    ? bins.filter((b) => ['A', 'B', 'M', 'X'].includes(b.bin))
+    : ['A', 'B', 'M', 'X'].map((code) => ({ bin: code, count: 0, capacity: 100 }));
 
   const running = Boolean(station.online && station.belt?.running && !station.estop);
   const speedMps = running ? Number(latest?.belt_speed_mps ?? 0.12) : 0;
